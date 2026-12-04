@@ -5,7 +5,7 @@ import {
   CheckCircle2, XCircle, Server
 } from 'lucide-react';
 
-const API = (import.meta.env.VITE_API_URL || '/v1').replace(/\/$/, '');
+const API = ("/v1").replace(/\/$/, '');
 
 type Filter = 'all' | 'configured' | 'not_configured';
 

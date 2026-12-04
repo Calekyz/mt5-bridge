@@ -5,7 +5,7 @@
 
 import type { PaymentRecordDTO } from '../payments/types';
 
-const BASE_URL = import.meta.env.VITE_API_URL || '/v1';
+const BASE_URL = "/v1";
 
 function authHeaders(): Record<string, string> {
   const token = localStorage.getItem('token');
