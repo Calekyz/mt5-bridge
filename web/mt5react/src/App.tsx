@@ -204,7 +204,7 @@ function App() {
             return (
                 <>
                     <Unsubscribe />
-                    <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} newestOnTop closeOnClick pauseOnHover draggable theme="colored" />
+                    <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} newestOnTop closeOnClick pauseOnHover draggable theme="dark" />
                 </>
             );
         }
@@ -212,7 +212,7 @@ function App() {
             return (
                 <>
                     <TermsPage />
-                    <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} newestOnTop closeOnClick pauseOnHover draggable theme="colored" />
+                    <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} newestOnTop closeOnClick pauseOnHover draggable theme="dark" />
                 </>
             );
         }
@@ -226,7 +226,7 @@ function App() {
             <>
                 <div className="min-h-screen bg-white dark:bg-slate-950" />
                 <TermsModal onAccepted={handleTermsAccepted} onDeclined={handleLogout} />
-                <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} newestOnTop closeOnClick pauseOnHover draggable theme="colored" />
+                <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} newestOnTop closeOnClick pauseOnHover draggable theme="dark" />
             </>
         );
     }
@@ -471,7 +471,7 @@ function App() {
                         {/* ═══════════════════════════════════════════════ */}
                         <DrawerNav isAdmin={isAdmin} onLogout={handleLogout} />
 
-                        <ToastContainer style={{ width: "400px", height: "100px" }} position="top-right" autoClose={3000} hideProgressBar={false} newestOnTop closeOnClick pauseOnHover draggable theme="colored" />
+                        <ToastContainer style={{ width: "400px", height: "100px" }} position="top-right" autoClose={3000} hideProgressBar={false} newestOnTop closeOnClick pauseOnHover draggable theme="dark" />
                         <InstallPrompt />
                     </>
                 ) : (

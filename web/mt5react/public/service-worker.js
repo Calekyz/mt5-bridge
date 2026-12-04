@@ -2,11 +2,11 @@
 // IMPORTANT: Never cache HTML — always fetch fresh from network.
 // This prevents the "unstyled page" issue after deploys.
 
-const CACHE_NAME = 'piptrader-v5';
+const CACHE_NAME = 'piptrader-v6';
 
 // ─── Install ──────────────────────────────────────────────
 self.addEventListener('install', (event) => {
-    console.log('[SW] Installing v5...');
+    console.log('[SW] Installing v6...');
     self.skipWaiting();
 });
 

@@ -6,7 +6,6 @@ import {
   Zap, Settings, Users, BookOpen, Plus, Key, Crown, DollarSign,
   LogOut, Download, Shield
 } from 'lucide-react';
-import { ThemeToggle } from './ThemeToggle';
 
 interface DrawerNavProps {
   isAdmin: boolean;
@@ -137,7 +136,6 @@ export function DrawerNav({ isAdmin, onLogout }: DrawerNavProps) {
 
         {/* Footer actions */}
         <div className="absolute bottom-0 left-0 right-0 p-3 border-t border-slate-200 dark:border-slate-700/40 bg-white/95 dark:bg-slate-950/80 backdrop-blur-sm">
-          <div className="mb-2"><ThemeToggle variant="row" /></div>
           <button
             onClick={() => { const e = new CustomEvent('trigger-install'); window.dispatchEvent(e); setOpen(false); }}
             className="w-full mb-2 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-bold text-red-600 dark:text-red-400 bg-slate-100 dark:bg-slate-800/60 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/60 transition"

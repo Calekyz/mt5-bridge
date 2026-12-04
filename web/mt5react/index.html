@@ -1,17 +1,7 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-
-    <!-- ─── No-flash theme script (must run first) ─────────────── -->
-    <script>
-      (function () {
-        try {
-          if (localStorage.getItem('theme') === 'dark')
-            document.documentElement.classList.add('dark');
-        } catch (e) {}
-      })();
-    </script>
 
     <!-- ─── Viewport (mobile-optimized, notch-safe) ───────────── -->
     <meta
@@ -68,8 +58,7 @@
 
     <!-- ─── Splash style (light default, .dark override) ──────── -->
     <style>
-      html { background-color: #ffffff; color: #0f172a; }
-      html.dark { background-color: #020617; color: #ffffff; }
+      html { background-color: #020617; color: #ffffff; }
       html, body {
         margin: 0;
         padding: 0;

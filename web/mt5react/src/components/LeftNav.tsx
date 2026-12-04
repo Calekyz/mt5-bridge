@@ -6,7 +6,6 @@ import {
   Settings, Users, BookOpen, Plus, Key, Crown, DollarSign,
   ChevronDown
 } from 'lucide-react';
-import { ThemeToggle } from './ThemeToggle';
 
 const STORAGE_KEY = 'nav_expanded_groups';
 
@@ -190,8 +189,7 @@ export function LeftNav({ isAdmin }: { isAdmin: boolean }) {
           );
         })}
       
-        <div className="mt-auto pb-3 pt-2"><ThemeToggle variant="compact" /></div>
-      </div>
+        </div>
     </nav>
   );
 }

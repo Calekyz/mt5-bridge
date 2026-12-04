@@ -1,7 +1,7 @@
 'use client';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 
-type Theme = 'light' | 'dark';
+type Theme = 'dark';
 
 interface ThemeCtx {
   theme: Theme;
@@ -10,31 +10,25 @@ interface ThemeCtx {
 }
 
 const Ctx = createContext<ThemeCtx>({
-  theme: 'light',
+  theme: 'dark',
   toggle: () => {},
   setTheme: () => {},
 });
 
+// Dark-only mode. Theme is fixed; toggle/setTheme are no-ops.
+// Kept as a provider so existing useTheme() callers keep working
+// (CandleStickChartComp etc. read `theme === 'dark'` and stay dark).
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  // Read initial theme synchronously. Default = light (user's explicit choice).
-  const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof window === 'undefined') return 'light';
-    return (localStorage.getItem('theme') as Theme) || 'light';
-  });
-
-  // Apply theme to <html> + persist + update mobile status-bar meta
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle('dark', theme === 'dark');
-    try { localStorage.setItem('theme', theme); } catch (e) {}
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#020617' : '#ffffff');
-  }, [theme]);
+    document.documentElement.classList.add('dark');
+    try { localStorage.setItem('theme', 'dark'); } catch (e) {}
+  }, []);
 
-  const setTheme = (t: Theme) => setThemeState(t);
-  const toggle = () => setThemeState(t => (t === 'dark' ? 'light' : 'dark'));
-
-  return <Ctx.Provider value={{ theme, toggle, setTheme }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{ theme: 'dark', toggle: () => {}, setTheme: () => {} }}>
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export function useTheme() {
