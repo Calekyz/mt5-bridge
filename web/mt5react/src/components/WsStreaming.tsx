@@ -7,7 +7,7 @@ import {
 
 // Use environment variables or fallback to default (works with Render backend)
 const WS_URL = import.meta.env.VITE_WS_URL || "ws://127.0.0.1:8890";
-const BASE_API_URL = import.meta.env.VITE_API_URL || "http://localhost:8891/v1";
+const BASE_API_URL = "/v1";
 
 interface WsMessage {
     id: number;

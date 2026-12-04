@@ -23,7 +23,7 @@ interface AccessKey {
     created_by_email: string;
 }
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8891/v1';
+const API_URL = '/v1';
 const ADMIN_KEY = import.meta.env.VITE_ADMIN_KEY || 'my-super-secret-admin-key-2024';
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];

@@ -8,7 +8,7 @@ import {
     CheckCircle2, Info, Wallet, ChevronDown, Save, Power
 } from 'lucide-react';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8891/v1';
+const API_URL = '/v1';
 
 interface Strategy {
     enabled: boolean;

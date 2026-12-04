@@ -7,7 +7,7 @@ interface TermsModalProps {
     onDeclined?: () => void;
 }
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8891/v1';
+const API_URL = '/v1';
 
 export const TermsModal: React.FC<TermsModalProps> = ({ onAccepted, onDeclined }) => {
     const [checked, setChecked] = useState(false);

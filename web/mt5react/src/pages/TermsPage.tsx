@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Scale, Loader2, AlertTriangle, FileText } from 'lucide-react';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8891/v1';
+const API_URL = '/v1';
 
 interface Section {
     number: string;

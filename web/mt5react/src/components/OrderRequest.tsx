@@ -26,7 +26,7 @@ interface Quote {
     volume: number;
 }
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8891/v1';
+const API_URL = '/v1';
 
 const OrderRequestForm: React.FC = () => {
     const [formData, setFormData] = useState<OrderRequest>({

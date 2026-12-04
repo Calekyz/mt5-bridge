@@ -120,7 +120,7 @@ export const Dashboard: React.FC = () => {
     const bannerTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const accessKey = localStorage.getItem('accessKey') || '';
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8891/v1';
+    const API_URL = '/v1';
 
     useEffect(() => { localStorage.setItem('riskSl', slInput); }, [slInput]);
     useEffect(() => { localStorage.setItem('riskTp', tpInput); }, [tpInput]);

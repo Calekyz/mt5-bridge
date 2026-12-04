@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { getAccount, type Account } from '../api/nodejsApiClient';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8891/v1';
+const API_URL = '/v1';
 
 export function useAccount(intervalMs: number = 2000) {
     const [account, setAccount] = useState<Account | null>(null);

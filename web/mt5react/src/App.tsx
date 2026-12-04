@@ -38,7 +38,7 @@ import SubscribePage from './pages/SubscribePage';
 import { PendingPaymentBanner } from './payments/PendingPaymentBanner';
 
 const LOGO_URL = "https://i.postimg.cc/RFMfM938/Neon-Cloud-Forex-AI-Logo.png";
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8891/v1';
+const API_URL = '/v1';
 
 function getToken(): string | null {
     return localStorage.getItem('token');

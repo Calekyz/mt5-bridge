@@ -15,7 +15,7 @@ interface UnsubRow {
 }
 
 export const AdminUnsubscribes: React.FC = () => {
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8891/v1';
+    const API_URL = '/v1';
     const token = localStorage.getItem('token');
 
     const [rows, setRows] = useState<UnsubRow[]>([]);
