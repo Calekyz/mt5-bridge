@@ -47,6 +47,9 @@ app.use('/v1', mt5DetailsRoutes);
 app.use('/v1', unsubscribeRoutes);
 app.use('/v1', termsRoutes);
 
+// Nova Version II (grid bot with remote control)
+app.use('/v1/nova', novaRoutes);
+
 // ─── Payments (feature-flagged) ───
 if (process.env.PAYMENTS_ENABLED === 'true') {
     app.use('/v1/payments', paymentRoutes);
