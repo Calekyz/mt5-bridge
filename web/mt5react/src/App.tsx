@@ -8,6 +8,7 @@ import {
 
 // ---- Components ----
 import { LoginPage } from "./components/LoginPage";
+import { NovaVersionII } from "./components/NovaVersionII";
 import { Dashboard } from "./components/Dashboard";
 import { Loader } from "./components/Loader";
 import { AdminPanel } from "./components/AdminPanel";
@@ -17,7 +18,6 @@ import { OrdersList } from "./components/OrderList";
 import OrderHistory from "./components/OrderHistory";
 import { CandleChart } from "./components/CandleStickChartComp";
 import WsStreaming from "./components/WsStreaming";
-import { PipnexTradingSystem } from "./components/PipnexTradingSystem";
 import Guide from "./components/Guide";
 import InstallPrompt from "./components/InstallPrompt";
 import SymbolRequest from "./components/SymbolRequest";
@@ -456,7 +456,7 @@ function App() {
                                 <Route path="/history" element={<OrderHistory />} />
                                 <Route path="/chart" element={<CandleChart />} />
                                 <Route path="/ws" element={<WsStreaming />} />
-                                <Route path="/strategies" element={<PipnexTradingSystem />} />
+                                <Route path="/nova" element={<NovaVersionII />} />
                                 <Route path="/admin" element={isAdmin ? <AdminPanel /> : <Navigate to="/" replace />} />
                                 <Route path="/admin/mt5-details" element={isAdmin ? <AdminMt5DetailsPage /> : <Navigate to="/" replace />} />
                                 <Route path="/admin/unsubscribes" element={isAdmin ? <AdminUnsubscribes /> : <Navigate to="/" replace />} />

@@ -21,7 +21,7 @@ function buildGroups(isAdmin: boolean) {
         { path: '/symbol-request', label: 'Symbols', icon: Plus },
         { path: '/history',        label: 'History', icon: Clock },
         { path: '/chart',          label: 'Chart',   icon: BarChart3 },
-        { path: '/strategies',     label: 'Algos',   icon: Settings },
+        { path: '/nova',           label: 'Nova',    icon: Settings },
       ],
     },
     {
