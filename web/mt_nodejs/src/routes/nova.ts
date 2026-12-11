@@ -33,11 +33,16 @@ async function pushGlobal(baseUrl: string, name: string, value: any): Promise<bo
   }
 }
 
+// ─── PascalCase for global names (EA expects NovaV2_NumberOfOrders, not numberOfOrders) ───
+function toPascalCase(str: string): string {
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
 // ─── Push all params in parallel ───
 async function pushAllParams(baseUrl: string, params: Record<string, any>): Promise<number> {
   if (!params) return 0;
   const results = await Promise.all(
-    Object.entries(params).map(([k, v]) => pushGlobal(baseUrl, `NovaV2_${k}`, v))
+    Object.entries(params).map(([k, v]) => pushGlobal(baseUrl, `NovaV2_${toPascalCase(k)}`, v))
   );
   return results.filter(Boolean).length;
 }
