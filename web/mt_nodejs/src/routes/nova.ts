@@ -36,11 +36,21 @@ async function ensureSchema(): Promise<void> {
 
 async function getUserLogin(userId: number): Promise<string | null> {
   try {
-    const r = await query(
-      'SELECT login FROM user_mt5_accounts WHERE user_id = $1 ORDER BY id DESC LIMIT 1',
+    // 1. Try admin-assigned login from user_mt5_accounts (may be NULL)
+    const r1 = await query(
+      'SELECT login FROM user_mt5_accounts WHERE user_id = $1 AND login IS NOT NULL ORDER BY id DESC LIMIT 1',
       [userId]
     );
-    return r.rows[0]?.login || null;
+    if (r1.rows[0]?.login) return String(r1.rows[0].login);
+
+    // 2. Fall back to user-entered MT5 login from user_mt5_details
+    const r2 = await query(
+      'SELECT mt5_login FROM user_mt5_details WHERE user_id = $1 ORDER BY id DESC LIMIT 1',
+      [userId]
+    );
+    if (r2.rows[0]?.mt5_login) return String(r2.rows[0].mt5_login);
+
+    return null;
   } catch (e: any) {
     console.error('[nova getUserLogin]', e.message);
     return null;
@@ -68,7 +78,7 @@ router.get('/my-setup', authMiddleware, async (req: AuthRequest, res: Response) 
     const login = await getUserLogin(userId);
     if (!login) {
       res.status(400).json({
-        error: 'No MT5 account linked. Ask admin to assign your account + VPS first.',
+        error: 'No MT5 account found. Add your MT5 credentials in the MT5 Details page, or ask admin to set up your VPS.',
       });
       return;
     }
