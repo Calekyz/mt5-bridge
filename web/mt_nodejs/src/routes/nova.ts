@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import axios from 'axios';
 import { query } from '../db';
+import { fetchAccount } from '../services/SocketBridgeApi';
 import { authMiddleware, AuthRequest } from '../auth';
 
 const router = Router();
@@ -43,17 +44,44 @@ async function ensureSchema(): Promise<void> {
 
 async function getUserLogin(userId: number): Promise<string | null> {
   try {
+    // 1. admin-assigned login (usually NULL if admin only set VPS)
     const r1 = await query(
       'SELECT login FROM user_mt5_accounts WHERE user_id = $1 AND login IS NOT NULL ORDER BY id DESC LIMIT 1',
       [userId]
     );
     if (r1.rows[0]?.login) return String(r1.rows[0].login);
 
+    // 2. user-entered MT5 details (from /mt5-details page — usually empty too)
     const r2 = await query(
       'SELECT mt5_login FROM user_mt5_details WHERE user_id = $1 ORDER BY id DESC LIMIT 1',
       [userId]
     );
     if (r2.rows[0]?.mt5_login) return String(r2.rows[0].mt5_login);
+
+    // 3. NEW: auto-discover from VPS bridge /v1/account
+    // (works whenever SocketBridgeEA is running — same prerequisite as NOVA/SMC)
+    const vpsR = await query(
+      'SELECT vps_address FROM user_mt5_accounts WHERE user_id = $1 AND vps_address IS NOT NULL ORDER BY id DESC LIMIT 1',
+      [userId]
+    );
+    const vpsAddress = vpsR.rows[0]?.vps_address;
+    if (vpsAddress) {
+      try {
+        const account: any = await fetchAccount(vpsAddress);
+        const login = account?.login ?? account?.data?.login;
+        if (login) {
+          // Persist so future calls skip VPS
+          await query(
+            'UPDATE user_mt5_accounts SET login = $1 WHERE user_id = $2',
+            [String(login), userId]
+          );
+          console.log('[nova] auto-discovered MT5 login', login, 'from VPS', vpsAddress);
+          return String(login);
+        }
+      } catch (e: any) {
+        console.error('[nova] VPS auto-discover failed:', e.message);
+      }
+    }
 
     return null;
   } catch (e: any) {
