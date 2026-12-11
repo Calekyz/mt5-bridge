@@ -37,7 +37,7 @@ export function DrawerNav({ isAdmin, onLogout }: DrawerNavProps) {
     { path: '/mt5-details',  label: 'MT5',       icon: Key },
     { path: '/history',      label: 'History',   icon: Clock },
     { path: '/chart',        label: 'Chart',     icon: BarChart3 },
-    { path: '/strategies',   label: 'Algos',     icon: Settings },
+    { path: '/nova',   label: 'Nova',     icon: Settings },
     { path: '/ws',           label: 'WS',        icon: Zap },
     { path: '/guide',        label: 'Guide',     icon: BookOpen },
     { path: '/subscribe',    label: 'Subscribe', icon: Crown },

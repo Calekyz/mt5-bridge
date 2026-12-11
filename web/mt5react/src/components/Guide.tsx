@@ -688,7 +688,7 @@ const Guide: React.FC = () => {
                         </div>
                     </div>
 
-                    {/* ─── Running Multiple Algos ─── */}
+                    {/* ─── Running Multiple Nova ─── */}
                     <div className="bg-gradient-to-br from-amber-900/20 to-slate-900/40 border border-amber-500/30 rounded-2xl p-5">
                         <h4 className="text-sm font-bold text-amber-300 mb-3 flex items-center gap-2 uppercase tracking-wider">
                             <AlertTriangle size={16} /> Running multiple algos at once
