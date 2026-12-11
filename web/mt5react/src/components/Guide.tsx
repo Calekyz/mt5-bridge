@@ -371,7 +371,7 @@ const Guide: React.FC = () => {
                                 <Target className="text-slate-900 dark:text-white" size={22} />
                             </div>
                             <div className="flex-1 min-w-0">
-                                <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">PipTrader Algo</h3>
+                                <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">Nova Grid</h3>
                                 <p className="text-amber-300 text-xs">Scalper grid with martingale · High frequency</p>
                             </div>
                             <span className="hidden sm:inline-flex items-center gap-1.5 bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full">
@@ -385,7 +385,7 @@ const Guide: React.FC = () => {
                                     <Info size={12} /> What it does
                                 </h4>
                                 <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                                    PipTrader opens a **grid of trades** in one direction and adds more positions every time price
+                                    Nova Grid opens a **grid of trades** in one direction and adds more positions every time price
                                     moves against it by a set pip distance. When the combined profit reaches your target, all
                                     positions close together. It works best in **ranging markets** where price bounces up
                                     and down inside a zone.

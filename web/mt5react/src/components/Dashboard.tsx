@@ -98,7 +98,7 @@ export const Dashboard: React.FC = () => {
     const [punexSettings, setPunexSettings]   = useState<Record<string, any>>(() => loadStoredSettings('punexSettings'));
 
     const [isToggling, setIsToggling] = useState<string | null>(null);
-    const [selectedEA, setSelectedEA] = useState<StrategyType>(() => (localStorage.getItem('dashboard_selected_ea') as StrategyType) || 'pipnex');
+    const [selectedEA, setSelectedEA] = useState<StrategyType>(() => (localStorage.getItem('dashboard_selected_ea') as StrategyType) || 'nova');
     const handleEASelect = (id: StrategyType) => { setSelectedEA(id); localStorage.setItem('dashboard_selected_ea', id); };
     const [commandError, setCommandError] = useState<string | null>(null);
     const [eaConnected, setEaConnected] = useState<boolean | null>(null);
@@ -595,7 +595,7 @@ export const Dashboard: React.FC = () => {
                                     </div>
                                 </div>
                                 <div className="relative mt-4 pt-4 border-t border-red-500/20 grid grid-cols-2 gap-2">
-                                    {['PipTrader Scalper Algo', 'NOVA Swing Algo', 'SMC Swing Trader', 'Punex Asian Session'].map((item, i) => (
+                                    {['NOVA Swing Algo', 'SMC Swing Trader', 'Punex Asian Session'].map((item, i) => (
                                         <div key={i} className="flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-slate-300">
                                             <CheckCircle2 size={11} className="text-emerald-400 flex-shrink-0" />
                                             <span className="truncate">{item}</span>
@@ -1133,8 +1133,7 @@ export const Dashboard: React.FC = () => {
                             className="w-full bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 focus:border-cyan-500/60 hover:border-slate-600 rounded-xl px-4 py-3 pr-10 text-slate-900 dark:text-white text-sm font-bold appearance-none focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition cursor-pointer"
                         >
                             {[
-                                { id: 'pipnex', icon: '📈', label: 'PipTrader Algo', enabled: pipnexEnabled },
-                                { id: 'nova',   icon: '🤖', label: 'NOVA EDGE AI', enabled: novaEnabled },
+{ id: 'nova',   icon: '🤖', label: 'NOVA EDGE AI', enabled: novaEnabled },
                                 { id: 'smc',    icon: '📊', label: 'SMC Swing Trader', enabled: smcEnabled },
                                 { id: 'punex',  icon: '🌏', label: 'Punex Asian Session', enabled: punexEnabled },
                             ].map((ea) => (
@@ -1148,19 +1147,7 @@ export const Dashboard: React.FC = () => {
                 </div>
 
                 {/* Selected EA card */}
-                {selectedEA === 'pipnex' && (
-                    <StrategyCard
-                        type="pipnex" label="PipTrader Algo" icon="📈"
-                        description="Scalper grid with martingale"
-                        enabled={pipnexEnabled} settings={pipnexSettings}
-                        localInputs={localInputs.pipnex}
-                        onToggle={toggleStrategy} onInputChange={handleInputChange}
-                        onInputBlur={handleInputBlur} onCheckboxChange={handleCheckboxChange}
-                        isToggling={isToggling === 'pipnex'}
-                        settingsDef={PIPNEX_SETTINGS} disabled={!eaConnected}
-                    />
-                )}
-                {selectedEA === 'nova' && (
+                                {selectedEA === 'nova' && (
                     <StrategyCard
                         type="nova" label="NOVA EDGE AI" icon="🤖"
                         description="Fibonacci swing with RSI + ATR"
