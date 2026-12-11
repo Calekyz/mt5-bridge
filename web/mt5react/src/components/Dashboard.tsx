@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
-type StrategyType = 'pipnex' | 'nova' | 'smc' | 'punex';
+type StrategyType = 'pipnex' | 'nova' | 'smc' | 'punex' | 'nova-v2';
 
 const BOT_PRICE = '$195';
 // (WHATSAPP_NUMBER removed)
@@ -27,18 +27,21 @@ const PREFIX: Record<StrategyType, string> = {
     nova:   'Nova_',
     smc:    'Smc_',
     punex:  'Punex_',
+    'nova-v2': 'NovaV2_',
 };
 const ENABLE_KEY: Record<StrategyType, string> = {
     pipnex: 'PipNex_Enable',
     nova:   'Nova_Enable',
     smc:    'Smc_Enable',
     punex:  'Punex_Enable',
+    'nova-v2': 'NovaV2_Enable',
 };
 const DISPLAY_NAME: Record<StrategyType, string> = {
     pipnex: 'PipNex',
     nova:   'NOVA',
     smc:    'SMC',
     punex:  'Punex',
+    'nova-v2': 'Nova Version II',
 };
 
 function getStoredState(key: string, defaultValue: boolean): boolean {
@@ -99,6 +102,16 @@ export const Dashboard: React.FC = () => {
 
     const [isToggling, setIsToggling] = useState<string | null>(null);
     const [selectedEA, setSelectedEA] = useState<StrategyType>(() => (localStorage.getItem('dashboard_selected_ea') as StrategyType) || 'nova');
+
+    // Nova Version II is a REMOTE bot (MQL5 EA polls /v1/nova/poll).
+    // Its controls live on /nova — Start/Stop/Close All, params, live status.
+    // The dashboard card just needs to navigate there.
+    useEffect(() => {
+        if ((selectedEA as string) === 'nova-v2') {
+            localStorage.removeItem('dashboard_selected_ea');
+            window.location.href = '/nova';
+        }
+    }, [selectedEA]);
     const handleEASelect = (id: StrategyType) => { setSelectedEA(id); localStorage.setItem('dashboard_selected_ea', id); };
     const [commandError, setCommandError] = useState<string | null>(null);
     const [eaConnected, setEaConnected] = useState<boolean | null>(null);
