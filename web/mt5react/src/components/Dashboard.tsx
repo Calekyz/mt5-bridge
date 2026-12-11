@@ -595,7 +595,7 @@ export const Dashboard: React.FC = () => {
                                     </div>
                                 </div>
                                 <div className="relative mt-4 pt-4 border-t border-red-500/20 grid grid-cols-2 gap-2">
-                                    {['NOVA Swing Algo', 'SMC Swing Trader', 'Punex Asian Session'].map((item, i) => (
+                                    {['NOVA Swing Algo', 'SMC Swing Trader', 'Nova Version II'].map((item, i) => (
                                         <div key={i} className="flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-slate-300">
                                             <CheckCircle2 size={11} className="text-emerald-400 flex-shrink-0" />
                                             <span className="truncate">{item}</span>
@@ -1135,8 +1135,8 @@ export const Dashboard: React.FC = () => {
                             {[
 { id: 'nova',   icon: '🤖', label: 'NOVA EDGE AI', enabled: novaEnabled },
                                 { id: 'smc',    icon: '📊', label: 'SMC Swing Trader', enabled: smcEnabled },
-                                { id: 'punex',  icon: '🌏', label: 'Punex Asian Session', enabled: punexEnabled },
-                            ].map((ea) => (
+                                { id: 'nova-v2', icon: '🌐', label: 'Nova Version II', enabled: true },
+].map((ea) => (
                                 <option key={ea.id} value={ea.id}>
                                     {ea.icon} {ea.label}{ea.enabled ? ' · ● Active' : ''}
                                 </option>
