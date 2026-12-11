@@ -49,7 +49,8 @@ app.use(cors({
         if (/^https:\/\/[a-z0-9-]+\.(app\.github\.dev|preview\.app\.github\.dev)$/.test(origin)) {
             return cb(null, true);
         }
-        return cb(new Error('CORS: origin not allowed'));
+        // Silently deny — no CORS headers added, browser blocks the request
+        return cb(null, false);
     },
     credentials: false,
 }));
