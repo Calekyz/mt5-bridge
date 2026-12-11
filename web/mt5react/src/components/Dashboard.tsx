@@ -107,11 +107,6 @@ export const Dashboard: React.FC = () => {
     // Nova Version II is a REMOTE bot (MQL5 EA polls /v1/nova/poll).
     // Its controls live on /nova — Start/Stop/Close All, params, live status.
     // The dashboard card just needs to navigate there.
-    useEffect(() => {
-        if ((selectedEA as string) === 'nova-v2') {
-            window.location.href = '/nova';
-        }
-    }, [selectedEA]);
     const handleEASelect = (id: StrategyType) => { setSelectedEA(id); localStorage.setItem('dashboard_selected_ea', id); };
     const [commandError, setCommandError] = useState<string | null>(null);
     const [eaConnected, setEaConnected] = useState<boolean | null>(null);

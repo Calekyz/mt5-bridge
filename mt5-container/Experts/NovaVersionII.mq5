@@ -461,7 +461,8 @@ int OnInit()
       Print("🌐 Remote polling every ", PollIntervalSeconds, "s → ", BackendBaseURL);
    else if(RemoteControlEnabled && UserApiKey == "")
       Print("⚠ RemoteControlEnabled but UserApiKey is empty");
-   PlaceBothPendingOrders();
+   if(TradingEnabled)
+      PlaceBothPendingOrders();
    Print("✅ Nova Version II started. Account: ", AccountInfoInteger(ACCOUNT_LOGIN));
    return INIT_SUCCEEDED;
 }
