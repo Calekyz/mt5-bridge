@@ -173,6 +173,58 @@ router.get('/my-setup', authMiddleware, async (req: AuthRequest, res) => {
   }
 });
 
+// ─── MANUAL ACCOUNT OVERRIDE (used when auto-discovery fails) ───
+router.post('/set-account', authMiddleware, async (req: AuthRequest, res) => {
+  await ensureSchema();
+  try {
+    const userId = req.user!.id;
+    const { login } = req.body || {};
+    if (!login || String(login).trim() === '') {
+      res.status(400).json({ error: 'login is required' });
+      return;
+    }
+    const cleanLogin = String(login).trim();
+
+    // Upsert user_mt5_accounts.login
+    const existing = await query(
+      'SELECT id FROM user_mt5_accounts WHERE user_id = $1',
+      [userId]
+    );
+    if (existing.rows.length > 0) {
+      await query(
+        'UPDATE user_mt5_accounts SET login = $1 WHERE user_id = $2',
+        [cleanLogin, userId]
+      );
+    } else {
+      await query(
+        'INSERT INTO user_mt5_accounts (user_id, label, login) VALUES ($1, $2, $3)',
+        [userId, req.user!.email, cleanLogin]
+      );
+    }
+
+    // Get or create api key
+    const keyRow = await query(
+      'SELECT api_key FROM nova_api_keys WHERE user_id = $1 AND mt5_login = $2',
+      [userId, cleanLogin]
+    );
+    let apiKey: string;
+    if (keyRow.rows[0]?.api_key) {
+      apiKey = keyRow.rows[0].api_key;
+    } else {
+      apiKey = 'nova-' + crypto.randomBytes(16).toString('hex');
+      await query(
+        'INSERT INTO nova_api_keys (user_id, mt5_login, api_key) VALUES ($1, $2, $3)',
+        [userId, cleanLogin, apiKey]
+      );
+    }
+
+    res.json({ account: cleanLogin, apiKey });
+  } catch (err: any) {
+    console.error('[nova set-account]', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 router.post('/rotate-key', authMiddleware, async (req: AuthRequest, res) => {
   await ensureSchema();
   try {
