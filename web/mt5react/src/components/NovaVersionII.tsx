@@ -4,103 +4,80 @@ import { toast } from 'react-toastify';
 const API = '/v1';
 
 const DEFAULT_PARAMS = {
-  numberOfOrders: 1,
-  entryDistance: 50,
-  stepDistance: 25,
-  lotSize: 0.01,
-  trailingStopPoints: 20,
-  trailingPendingDistance: 50,
-  trailingTriggerProfitPoints: 0,
-  magicNumber: 7049,
-  maxDailyLoss: 0,
-  maxDrawdownPercent: 25,
+  numberOfOrders: 1, entryDistance: 50, stepDistance: 25, lotSize: 0.01,
+  trailingStopPoints: 20, trailingPendingDistance: 50, trailingTriggerProfitPoints: 0,
+  magicNumber: 7049, maxDailyLoss: 0, maxDrawdownPercent: 25,
 };
 
 export function NovaVersionII() {
   const [account, setAccount] = useState('');
   const [apiKey, setApiKey] = useState('');
-  const [isRegistered, setIsRegistered] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState('');
+  const [needsRelogin, setNeedsRelogin] = useState(false);
   const [status, setStatus] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [params, setParams] = useState(DEFAULT_PARAMS);
+  const [showKey, setShowKey] = useState(false);
 
-  // ── Load saved account + key on mount ──
+  const token = () => localStorage.getItem('token');
+
   useEffect(() => {
-    const acc = localStorage.getItem('novaAccount');
-    const key = localStorage.getItem('novaApiKey');
-    if (acc && key) {
-      setAccount(acc);
-      setApiKey(key);
-      setIsRegistered(true);
-    }
+    const t = token();
+    if (!t) { setError('Not logged in'); return; }
+    (async () => {
+      try {
+        const r = await fetch(`${API}/nova/my-setup`, {
+          headers: { 'Authorization': `Bearer ${t}` },
+        });
+        if (r.status === 401) { setNeedsRelogin(true); setError('Session expired — please log out and log in again'); return; }
+        const data = await r.json();
+        if (!r.ok) { setError(data.error || 'Setup failed'); return; }
+        setAccount(data.account);
+        setApiKey(data.apiKey);
+        setReady(true);
+      } catch (e: any) { setError(e.message); }
+    })();
   }, []);
 
-  // ── Poll status when registered ──
   useEffect(() => {
-    if (!isRegistered || !account) return;
-    const fetchStatus = async () => {
+    if (!ready || !account) return;
+    const tick = async () => {
       try {
         const r = await fetch(`${API}/nova/status?account=${account}`);
         setStatus(await r.json());
       } catch {}
     };
-    fetchStatus();
-    const id = setInterval(fetchStatus, 5000);
+    tick();
+    const id = setInterval(tick, 5000);
     return () => clearInterval(id);
-  }, [isRegistered, account]);
+  }, [ready, account]);
 
-  // ── Generate random API key ──
-  const generateApiKey = () => {
-    const bytes = new Uint8Array(16);
-    crypto.getRandomValues(bytes);
-    const hex = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
-    setApiKey(`nova-${hex}`);
-    toast.info('API key generated — copy it into your EA inputs');
-  };
-
-  // ── Register with backend (no reload needed) ──
-  const handleRegister = async () => {
-    if (!account.trim() || !apiKey.trim()) {
-      toast.error('Both account number and API key are required');
-      return;
-    }
+  const rotateKey = async () => {
+    if (!confirm('Rotate API key? Old key stops working immediately. Update it on the VPS after.')) return;
+    const t = token(); if (!t) return;
     setLoading(true);
     try {
-      const r = await fetch(`${API}/nova/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ account: account.trim(), apiKey: apiKey.trim() }),
+      const r = await fetch(`${API}/nova/rotate-key`, {
+        method: 'POST', headers: { 'Authorization': `Bearer ${t}` },
       });
-      if (!r.ok) throw new Error(await r.text());
-      localStorage.setItem('novaAccount', account.trim());
-      localStorage.setItem('novaApiKey', apiKey.trim());
-      setIsRegistered(true);
-      toast.success('Registered — attach EA on VPS with this API key');
-    } catch (e: any) {
-      toast.error(e.message);
-    } finally {
-      setLoading(false);
-    }
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || 'Rotate failed');
+      setApiKey(data.apiKey);
+      setShowKey(true);
+      toast.success('New key generated — update it on the VPS');
+    } catch (e: any) { toast.error(e.message); }
+    finally { setLoading(false); }
   };
 
-  // ── Reset (logout from Nova) ──
-  const reset = () => {
-    localStorage.removeItem('novaAccount');
-    localStorage.removeItem('novaApiKey');
-    setAccount('');
-    setApiKey('');
-    setIsRegistered(false);
-    setStatus(null);
-  };
-
-  // ── Save params ──
   const saveParams = async () => {
+    const t = token(); if (!t) return;
     setLoading(true);
     try {
       const r = await fetch(`${API}/nova/settings`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ account, apiKey, params }),
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+        body: JSON.stringify({ params }),
       });
       if (!r.ok) throw new Error(await r.text());
       toast.success('Settings saved');
@@ -108,21 +85,16 @@ export function NovaVersionII() {
     finally { setLoading(false); }
   };
 
-  // ── Send command ──
   const sendCommand = async (command: string) => {
+    const t = token(); if (!t) return;
     setLoading(true);
     try {
-      if (command === 'START' || command === 'RESTART') {
-        await fetch(`${API}/nova/settings`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ account, apiKey, params }),
-        });
-      }
+      const body: any = { command };
+      if (command === 'START' || command === 'RESTART') body.params = params;
       const r = await fetch(`${API}/nova/command`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ account, apiKey, command }),
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+        body: JSON.stringify(body),
       });
       if (!r.ok) throw new Error(await r.text());
       toast.success(`Sent: ${command}`);
@@ -130,71 +102,44 @@ export function NovaVersionII() {
     finally { setLoading(false); }
   };
 
-  // ════════════════ SETUP SCREEN ════════════════
-  if (!isRegistered) {
+  if (needsRelogin) {
     return (
       <div className="max-w-2xl mx-auto p-6">
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-900 p-6">
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-1">Nova Version II</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
-            Grid bot with trailing pending orders and remote control.
+        <div className="rounded-2xl border border-amber-200 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-500/10 p-6">
+          <h2 className="text-lg font-bold text-amber-800 dark:text-amber-300 mb-2">Session expired</h2>
+          <p className="text-sm text-amber-700 dark:text-amber-400 mb-4">
+            Your login token expired (JWT_SECRET was rotated). Log out and log back in to get a fresh one.
           </p>
-
-          <div className="space-y-4">
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
-                MT5 Account Number
-              </label>
-              <input
-                value={account}
-                onChange={(e) => setAccount(e.target.value)}
-                placeholder="e.g. 561016660"
-                className="w-full rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
-                API Key
-              </label>
-              <div className="flex gap-2">
-                <input
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="nova-..."
-                  className="flex-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-sm font-mono text-slate-900 dark:text-white placeholder-slate-400"
-                />
-                <button
-                  onClick={generateApiKey}
-                  className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-600"
-                >
-                  Generate
-                </button>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Save this key — you'll paste it into the EA's <code>UserApiKey</code> input on the VPS.
-              </p>
-            </div>
-
-            <button
-              onClick={handleRegister}
-              disabled={loading}
-              className="w-full px-4 py-3 rounded-lg bg-emerald-500 text-white text-sm font-bold hover:bg-emerald-600 disabled:opacity-50"
-            >
-              {loading ? 'Registering...' : 'Register & Continue'}
-            </button>
-
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              After registering, attach <code>NovaVersionII.mq5</code> to a chart on your VPS with this API key.
-              Once the EA starts polling, live status will appear here.
-            </p>
-          </div>
+          <button onClick={() => { localStorage.removeItem('token'); window.location.href = '/'; }}
+                  className="px-4 py-2 rounded-lg bg-amber-500 text-white text-sm font-bold hover:bg-amber-600">
+            Log out & re-login
+          </button>
         </div>
       </div>
     );
   }
 
-  // ════════════════ MAIN DASHBOARD ════════════════
+  if (error) {
+    return (
+      <div className="max-w-2xl mx-auto p-6">
+        <div className="rounded-2xl border border-rose-200 dark:border-rose-700/60 bg-rose-50 dark:bg-rose-500/10 p-6">
+          <h2 className="text-lg font-bold text-rose-800 dark:text-rose-300 mb-2">Nova — Cannot Load</h2>
+          <p className="text-sm text-rose-700 dark:text-rose-400">{error}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!ready) {
+    return (
+      <div className="max-w-2xl mx-auto p-6">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-900 p-8 text-center">
+          <div className="animate-pulse text-sm text-slate-500 dark:text-slate-400">Loading Nova…</div>
+        </div>
+      </div>
+    );
+  }
+
   const s = status?.lastStatus;
   const isActive = s?.tradingEnabled;
   const connected = status?.secondsSincePoll !== null && status?.secondsSincePoll < 15;
@@ -205,18 +150,13 @@ export function NovaVersionII() {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Nova Version II</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">Account {account}</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">MT5 Account {account}</p>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <span className={`w-2.5 h-2.5 rounded-full ${connected ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
-              <span className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400">
-                {connected ? (isActive ? 'Active' : 'Connected') : 'Offline'}
-              </span>
-            </div>
-            <button onClick={reset} className="text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 underline">
-              Reset
-            </button>
+          <div className="flex items-center gap-2">
+            <span className={`w-2.5 h-2.5 rounded-full ${connected ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
+            <span className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400">
+              {connected ? (isActive ? 'Active' : 'Connected') : 'Offline'}
+            </span>
           </div>
         </div>
 
@@ -235,16 +175,13 @@ export function NovaVersionII() {
 
         {!s && (
           <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 mb-4">
-            <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
-              ⏳ Waiting for EA to connect...
-            </p>
+            <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">⏳ Waiting for EA to connect…</p>
             <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">
-              Attach NovaVersionII to a chart on your VPS with API key ending <code>...{apiKey.slice(-8)}</code>.
+              Attach NovaVersionII EA to a chart on your VPS with the API key below.
             </p>
           </div>
         )}
 
-        {/* Params */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
           <Num label="Orders" value={params.numberOfOrders} onChange={(v) => setParams({ ...params, numberOfOrders: v })} />
           <Num label="Entry (pts)" value={params.entryDistance} onChange={(v) => setParams({ ...params, entryDistance: v })} />
@@ -257,7 +194,6 @@ export function NovaVersionII() {
           <Num label="Magic" value={params.magicNumber} onChange={(v) => setParams({ ...params, magicNumber: v })} />
         </div>
 
-        {/* Actions */}
         <div className="flex flex-wrap gap-2">
           <button onClick={saveParams} disabled={loading}
                   className="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-semibold hover:bg-slate-200 dark:hover:bg-slate-700">
@@ -281,13 +217,25 @@ export function NovaVersionII() {
         </div>
       </div>
 
-      {/* Setup card — always visible so user can reference the API key */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-900 p-4">
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-2">VPS Setup Reference</h3>
-        <div className="text-xs text-slate-600 dark:text-slate-400 space-y-1">
-          <div>API Key: <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-mono">{apiKey}</code></div>
-          <div>Backend: <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-mono">https://mt5-bridge-swhc.onrender.com/v1</code></div>
-          <div>MT5 whitelist: Tools → Options → Expert Advisors → add <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">https://mt5-bridge-swhc.onrender.com</code></div>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">VPS Setup (one-time)</h3>
+          <div className="flex gap-2">
+            <button onClick={() => setShowKey((v) => !v)} className="text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 underline">
+              {showKey ? 'Hide key' : 'Show key'}
+            </button>
+            <button onClick={rotateKey} disabled={loading} className="text-xs text-amber-600 hover:text-amber-700 dark:text-amber-400 underline">
+              Rotate key
+            </button>
+          </div>
+        </div>
+        <div className="space-y-2 text-xs text-slate-600 dark:text-slate-400">
+          <div><span className="font-semibold">MT5 Account:</span> <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-mono">{account}</code></div>
+          <div><span className="font-semibold">API Key (EA UserApiKey):</span> <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-mono">{showKey ? apiKey : '••••••••••••••••••••••••••••••••'}</code></div>
+          <div><span className="font-semibold">Backend URL (EA input):</span> <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-mono">https://mt5-bridge-swhc.onrender.com/v1</code></div>
+          <div className="pt-2 border-t border-slate-200 dark:border-slate-700">
+            <span className="font-semibold">On VPS (once):</span> MT5 → Tools → Options → Expert Advisors → ☑ Allow WebRequest → add <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-mono">https://mt5-bridge-swhc.onrender.com</code>
+          </div>
         </div>
       </div>
     </div>
@@ -298,9 +246,7 @@ function Stat({ label, value, positive }: { label: string; value: any; positive?
   return (
     <div>
       <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">{label}</div>
-      <div className={`text-sm font-bold ${positive === false ? 'text-rose-500' : positive === true ? 'text-emerald-500' : 'text-slate-900 dark:text-white'}`}>
-        {value ?? '—'}
-      </div>
+      <div className={`text-sm font-bold ${positive === false ? 'text-rose-500' : positive === true ? 'text-emerald-500' : 'text-slate-900 dark:text-white'}`}>{value ?? '—'}</div>
     </div>
   );
 }
@@ -309,13 +255,8 @@ function Num({ label, value, onChange, step = 1 }: { label: string; value: numbe
   return (
     <label className="block">
       <span className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">{label}</span>
-      <input
-        type="number"
-        value={value}
-        step={step}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full mt-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-sm text-slate-900 dark:text-white"
-      />
+      <input type="number" value={value} step={step} onChange={(e) => onChange(Number(e.target.value))}
+             className="w-full mt-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-sm text-slate-900 dark:text-white" />
     </label>
   );
 }

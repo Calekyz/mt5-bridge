@@ -5,7 +5,13 @@ export interface AuthRequest extends Request {
     user?: { id: number; email: string };
 }
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+    throw new Error(
+        'FATAL: JWT_SECRET environment variable is required. ' +
+        'Set it in Render → Environment before starting the server.'
+    );
+}
 
 export function generateToken(userId: number, email: string): string {
     return jwt.sign({ id: userId, email }, JWT_SECRET, { expiresIn: '7d' });
@@ -24,13 +30,11 @@ export function authMiddleware(req: AuthRequest, res: Response, next: NextFuncti
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
         return res.status(401).json({ error: 'Unauthorized: No token provided' });
     }
-
     const token = authHeader.split(' ')[1];
     const user = verifyToken(token);
     if (!user) {
         return res.status(401).json({ error: 'Unauthorized: Invalid token' });
     }
-
     req.user = user;
     next();
 }

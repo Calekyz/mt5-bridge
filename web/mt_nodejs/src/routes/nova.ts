@@ -5,157 +5,244 @@ import { authMiddleware, AuthRequest } from '../auth';
 
 const router = Router();
 
-interface NovaState {
-  apiKey: string;
-  params: any;
-  lastStatus: any;
-  lastPollAt: number | null;
-}
-
-const novaState = new Map<string, NovaState>();
+// ─── In-memory: only transient state (status cache + command queue) ───
+// API keys are in the DB (nova_api_keys). This survives restarts.
+const novaStatus = new Map<string, { lastStatus: any; lastPollAt: number }>();
 const novaCommands = new Map<string, string>();
 
-// Deterministic api key per user (same every time, no DB needed)
-function deriveApiKey(userId: number | string): string {
-  const hash = crypto.createHash('sha256').update(`nova-v1:${userId}`).digest('hex');
-  return 'nova-' + hash.slice(0, 32);
+let migrated = false;
+async function ensureSchema(): Promise<void> {
+  if (migrated) return;
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS nova_api_keys (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        mt5_login VARCHAR(50) NOT NULL,
+        api_key VARCHAR(100) NOT NULL UNIQUE,
+        created_at TIMESTAMP DEFAULT NOW(),
+        updated_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+    await query(`
+      CREATE UNIQUE INDEX IF NOT EXISTS nova_api_keys_user_login
+      ON nova_api_keys(user_id, mt5_login)
+    `);
+    migrated = true;
+  } catch (e: any) {
+    console.error('[nova ensureSchema]', e.message);
+  }
 }
 
-// Fetch user's MT5 account login from user_mt5_accounts.
-// Column is `login` — confirmed via Others.ts:17 SELECT login, password, server, mt5_port
-async function getUserAccount(userId: number): Promise<{ login: string; vps: string | null } | null> {
+async function getUserLogin(userId: number): Promise<string | null> {
   try {
-    const result = await query(
-      'SELECT login, vps_address FROM user_mt5_accounts WHERE user_id = $1 ORDER BY id DESC LIMIT 1',
+    const r = await query(
+      'SELECT login FROM user_mt5_accounts WHERE user_id = $1 ORDER BY id DESC LIMIT 1',
       [userId]
     );
-    const row = result.rows[0];
-    if (!row || !row.login) return null;
-    return { login: String(row.login), vps: row.vps_address || null };
+    return r.rows[0]?.login || null;
   } catch (e: any) {
-    console.error('[nova getUserAccount]', e.message);
+    console.error('[nova getUserLogin]', e.message);
     return null;
   }
 }
 
-// ─── AUTO-SETUP for logged-in user ───
-router.get('/my-setup', authMiddleware, async (req: AuthRequest, res) => {
+async function validateKey(account: string, apiKey: string): Promise<boolean> {
+  try {
+    const r = await query(
+      'SELECT 1 FROM nova_api_keys WHERE mt5_login = $1 AND api_key = $2',
+      [account, apiKey]
+    );
+    return r.rows.length > 0;
+  } catch { return false; }
+}
+
+// ════════════════════════════════════════════════════════════════
+// JWT-GATED (user-facing UI)
+// ════════════════════════════════════════════════════════════════
+
+router.get('/my-setup', authMiddleware, async (req: AuthRequest, res: Response) => {
+  await ensureSchema();
   try {
     const userId = req.user!.id;
-    if (!userId) return res.status(401).json({ error: 'unauthorized' });
-
-    const info = await getUserAccount(userId);
-    if (!info) {
-      return res.status(400).json({
-        error: 'No MT5 account linked to your user. Admin must assign your VPS + account first.',
-        userId,
+    const login = await getUserLogin(userId);
+    if (!login) {
+      res.status(400).json({
+        error: 'No MT5 account linked. Ask admin to assign your account + VPS first.',
       });
+      return;
     }
-
-    const apiKey = deriveApiKey(userId);
-
-    // Auto-register/refresh state
-    const existing = novaState.get(info.login) || ({} as NovaState);
-    existing.apiKey = apiKey;
-    novaState.set(info.login, existing);
-
-    res.json({
-      account: info.login,
-      apiKey,
-      vps: info.vps,
-      userId,
-    });
+    const existing = await query(
+      'SELECT api_key FROM nova_api_keys WHERE user_id = $1 AND mt5_login = $2',
+      [userId, login]
+    );
+    let apiKey: string;
+    if (existing.rows[0]?.api_key) {
+      apiKey = existing.rows[0].api_key;
+    } else {
+      apiKey = 'nova-' + crypto.randomBytes(16).toString('hex');
+      await query(
+        'INSERT INTO nova_api_keys (user_id, mt5_login, api_key) VALUES ($1, $2, $3)',
+        [userId, login, apiKey]
+      );
+    }
+    res.json({ account: login, apiKey });
   } catch (err: any) {
-    console.error('[nova my-setup]', err);
-    res.status(500).json({ error: err.message });
+    console.error('[nova my-setup]', err.message);
+    res.status(500).json({ error: 'Internal error' });
   }
 });
 
-// ─── DIAGNOSTIC: dump raw row for logged-in user ───
-router.get('/whoami', authMiddleware, async (req: AuthRequest, res) => {
+router.post('/rotate-key', authMiddleware, async (req: AuthRequest, res: Response) => {
+  await ensureSchema();
   try {
     const userId = req.user!.id;
-    const result = await query(
-      'SELECT * FROM user_mt5_accounts WHERE user_id = $1',
+    const newKey = 'nova-' + crypto.randomBytes(16).toString('hex');
+    const upd = await query(
+      `UPDATE nova_api_keys SET api_key = $1, updated_at = NOW()
+       WHERE user_id = $2 RETURNING mt5_login`,
+      [newKey, userId]
+    );
+    if (upd.rows[0]) {
+      const login = upd.rows[0].mt5_login;
+      novaStatus.delete(login);
+      novaCommands.delete(login);
+      res.json({ ok: true, apiKey: newKey, account: login });
+      return;
+    }
+    const login = await getUserLogin(userId);
+    if (!login) {
+      res.status(400).json({ error: 'No MT5 account linked' });
+      return;
+    }
+    await query(
+      'INSERT INTO nova_api_keys (user_id, mt5_login, api_key) VALUES ($1, $2, $3)',
+      [userId, login, newKey]
+    );
+    novaStatus.delete(login);
+    novaCommands.delete(login);
+    res.json({ ok: true, apiKey: newKey, account: login });
+  } catch (err: any) {
+    console.error('[nova rotate-key]', err.message);
+    res.status(500).json({ error: 'Internal error' });
+  }
+});
+
+// Send command — MUST use JWT (not apiKey). Frontend calls this.
+router.post('/command', authMiddleware, async (req: AuthRequest, res: Response) => {
+  await ensureSchema();
+  try {
+    const userId = req.user!.id;
+    const { command, params } = req.body;
+    if (!['START', 'STOP', 'CLOSE_ALL', 'RESTART', 'UPDATE_PARAMS'].includes(command)) {
+      res.status(400).json({ error: 'invalid command' });
+      return;
+    }
+    const login = await getUserLogin(userId);
+    if (!login) {
+      res.status(400).json({ error: 'No MT5 account linked' });
+      return;
+    }
+    if (params && typeof params === 'object') {
+      const s = novaStatus.get(login) || { lastStatus: {}, lastPollAt: 0 };
+      s.lastStatus = { ...s.lastStatus, params };
+      novaStatus.set(login, s);
+    }
+    novaCommands.set(login, command);
+    res.json({ ok: true, command, account: login });
+  } catch (err: any) {
+    console.error('[nova command]', err.message);
+    res.status(500).json({ error: 'Internal error' });
+  }
+});
+
+router.post('/settings', authMiddleware, async (req: AuthRequest, res: Response) => {
+  await ensureSchema();
+  try {
+    const userId = req.user!.id;
+    const { params } = req.body;
+    const login = await getUserLogin(userId);
+    if (!login) {
+      res.status(400).json({ error: 'No MT5 account linked' });
+      return;
+    }
+    const s = novaStatus.get(login) || { lastStatus: {}, lastPollAt: 0 };
+    s.lastStatus = { ...s.lastStatus, params };
+    novaStatus.set(login, s);
+    res.json({ ok: true });
+  } catch (err: any) {
+    console.error('[nova settings]', err.message);
+    res.status(500).json({ error: 'Internal error' });
+  }
+});
+
+router.get('/whoami', authMiddleware, async (req: AuthRequest, res: Response) => {
+  await ensureSchema();
+  try {
+    const userId = req.user!.id;
+    const accounts = await query(
+      'SELECT id, login, vps_address, label FROM user_mt5_accounts WHERE user_id = $1',
       [userId]
     );
-    res.json({
-      user: req.user,
-      row_count: result.rows.length,
-      rows: result.rows,
-      derived_api_key: deriveApiKey(userId),
-    });
+    const keys = await query(
+      'SELECT mt5_login, created_at, updated_at FROM nova_api_keys WHERE user_id = $1',
+      [userId]
+    );
+    res.json({ user: req.user, mt5_accounts: accounts.rows, nova_keys: keys.rows });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// ─── EA polls every 5s ───
-router.get('/poll', (req: Request, res: Response) => {
-  const { account, apiKey, status } = req.query as {
-    account?: string; apiKey?: string; status?: string;
-  };
-  if (!account || !apiKey) return res.status(400).json({ error: 'account and apiKey required' });
+// ════════════════════════════════════════════════════════════════
+// EA-FACING (apiKey, no JWT — EA can't authenticate with JWT)
+// ════════════════════════════════════════════════════════════════
 
-  const state = novaState.get(account);
-  if (!state || state.apiKey !== apiKey) return res.status(401).json({ error: 'invalid apiKey' });
-
-  try { state.lastStatus = JSON.parse(status || '{}'); } catch (e) {}
-  state.lastPollAt = Date.now();
+router.get('/poll', async (req: Request, res: Response) => {
+  await ensureSchema();
+  const account = String(req.query.account || '');
+  const apiKey = String(req.query.apiKey || '');
+  const status = req.query.status as string | undefined;
+  if (!account || !apiKey) {
+    res.status(400).json({ error: 'account and apiKey required' });
+    return;
+  }
+  if (!(await validateKey(account, apiKey))) {
+    res.status(401).json({ error: 'invalid credentials' });
+    return;
+  }
+  const s = novaStatus.get(account) || { lastStatus: null, lastPollAt: 0 };
+  try { s.lastStatus = JSON.parse(status || '{}'); } catch {}
+  s.lastPollAt = Date.now();
+  novaStatus.set(account, s);
 
   const command = novaCommands.get(account) || 'NONE';
   novaCommands.delete(account);
 
   const response: any = { command };
-  if ((command === 'START' || command === 'RESTART') && state.params) response.params = state.params;
+  if ((command === 'START' || command === 'RESTART') && s.lastStatus?.params) {
+    response.params = s.lastStatus.params;
+  }
   res.json(response);
 });
 
-// ─── Save params ───
-router.post('/settings', (req: Request, res: Response) => {
-  const { account, apiKey, params } = req.body;
-  if (!account || !apiKey) return res.status(400).json({ error: 'missing fields' });
-  const state = novaState.get(account) || ({} as NovaState);
-  state.apiKey = apiKey;
-  state.params = params;
-  novaState.set(account, state);
-  res.json({ ok: true });
-});
-
-// ─── Send command ───
-router.post('/command', (req: Request, res: Response) => {
-  const { account, apiKey, command } = req.body;
-  if (!['START', 'STOP', 'CLOSE_ALL', 'RESTART', 'UPDATE_PARAMS'].includes(command)) {
-    return res.status(400).json({ error: 'invalid command' });
+router.get('/status', async (req: Request, res: Response) => {
+  const account = String(req.query.account || '');
+  if (!account) {
+    res.status(400).json({ error: 'account required' });
+    return;
   }
-  const state = novaState.get(account);
-  if (!state || state.apiKey !== apiKey) return res.status(401).json({ error: 'invalid apiKey' });
-  novaCommands.set(account, command);
-  res.json({ ok: true, command });
-});
-
-// ─── Live status ───
-router.get('/status', (req: Request, res: Response) => {
-  const { account } = req.query as { account?: string };
-  if (!account) return res.status(400).json({ error: 'account required' });
-  const state = novaState.get(account);
-  if (!state) return res.json({ active: false });
+  const s = novaStatus.get(account);
+  if (!s) {
+    res.json({ active: false });
+    return;
+  }
   res.json({
     active: true,
-    lastStatus: state.lastStatus || null,
-    lastPollAt: state.lastPollAt || null,
-    secondsSincePoll: state.lastPollAt ? Math.floor((Date.now() - state.lastPollAt) / 1000) : null,
+    lastStatus: s.lastStatus || null,
+    lastPollAt: s.lastPollAt || null,
+    secondsSincePoll: s.lastPollAt ? Math.floor((Date.now() - s.lastPollAt) / 1000) : null,
   });
-});
-
-// ─── Legacy register ───
-router.post('/register', (req: Request, res: Response) => {
-  const { account, apiKey } = req.body;
-  if (!account || !apiKey) return res.status(400).json({ error: 'missing fields' });
-  const existing = novaState.get(account) || ({} as NovaState);
-  existing.apiKey = apiKey;
-  novaState.set(account, existing);
-  res.json({ ok: true });
 });
 
 export default router;
