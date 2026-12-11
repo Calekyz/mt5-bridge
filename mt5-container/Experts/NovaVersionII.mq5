@@ -4,7 +4,7 @@
 //|                              No account lock — VPS ready         |
 //+------------------------------------------------------------------+
 #property copyright "Nova Version II Remote"
-#property version   "2.10"
+#property version   "2.11"
 #property strict
 
 input bool   RemoteControlEnabled = true;
@@ -36,7 +36,7 @@ bool   RT_UseTimeFilter;
 int    RT_StartHour, RT_EndHour;
 double RT_MaxDailyLoss, RT_MaxDrawdownPercent;
 
-bool     TradingEnabled = true;
+bool     TradingEnabled = false;
 datetime LastPollTime = 0;
 string   LastCommand = "INIT";
 datetime CurrentDay = 0;
