@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { NovaV2Card } from './NovaV2Card';
 import { useNavigate } from 'react-router-dom';
 import { useAccount, sendCommand } from '../hooks/useApi';
 import { AccountStats } from './AccountStats';
@@ -108,7 +109,6 @@ export const Dashboard: React.FC = () => {
     // The dashboard card just needs to navigate there.
     useEffect(() => {
         if ((selectedEA as string) === 'nova-v2') {
-            localStorage.removeItem('dashboard_selected_ea');
             window.location.href = '/nova';
         }
     }, [selectedEA]);
@@ -1171,6 +1171,9 @@ export const Dashboard: React.FC = () => {
                         isToggling={isToggling === 'nova'}
                         settingsDef={NOVA_SETTINGS} disabled={!eaConnected}
                     />
+                )}
+                {selectedEA === 'nova-v2' && (
+                    <NovaV2Card disabled={false} />
                 )}
                 {selectedEA === 'smc' && (
                     <StrategyCard
