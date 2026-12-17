@@ -603,7 +603,7 @@ export const Dashboard: React.FC = () => {
                                     </div>
                                 </div>
                                 <div className="relative mt-4 pt-4 border-t border-red-500/20 grid grid-cols-2 gap-2">
-                                    {['NOVA Swing Algo', 'SMC Swing Trader', 'Nova Version II'].map((item, i) => (
+                                    {['PipTrader Algo', 'NOVA Swing Algo', 'SMC Swing Trader', 'Nova Version II'].map((item, i) => (
                                         <div key={i} className="flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-slate-300">
                                             <CheckCircle2 size={11} className="text-emerald-400 flex-shrink-0" />
                                             <span className="truncate">{item}</span>
@@ -1144,6 +1144,7 @@ export const Dashboard: React.FC = () => {
 { id: 'nova',   icon: '🤖', label: 'NOVA EDGE AI', enabled: novaEnabled },
                                 { id: 'smc',    icon: '📊', label: 'SMC Swing Trader', enabled: smcEnabled },
                                 { id: 'nova-v2', icon: '🌐', label: 'Nova Version II', enabled: true },
+                                { id: 'pipnex', icon: '📈', label: 'PipTrader Algo', enabled: pipnexEnabled },
 ].map((ea) => (
                                 <option key={ea.id} value={ea.id}>
                                     {ea.icon} {ea.label}{ea.enabled ? ' · ● Active' : ''}
@@ -1165,6 +1166,18 @@ export const Dashboard: React.FC = () => {
                         onInputBlur={handleInputBlur} onCheckboxChange={handleCheckboxChange}
                         isToggling={isToggling === 'nova'}
                         settingsDef={NOVA_SETTINGS} disabled={!eaConnected}
+                    />
+                )}
+                {selectedEA === 'pipnex' && (
+                    <StrategyCard
+                        type="pipnex" label="PipTrader Algo" icon="📈"
+                        description="Grid martingale scalper"
+                        enabled={pipnexEnabled} settings={pipnexSettings}
+                        localInputs={localInputs.pipnex}
+                        onToggle={toggleStrategy} onInputChange={handleInputChange}
+                        onInputBlur={handleInputBlur} onCheckboxChange={handleCheckboxChange}
+                        isToggling={isToggling === 'pipnex'}
+                        settingsDef={PIPNEX_SETTINGS} disabled={!eaConnected}
                     />
                 )}
                 {selectedEA === 'nova-v2' && (
