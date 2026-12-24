@@ -12,6 +12,7 @@ import orderRoutes from './routes/order/orderRoutes';
 import historyRoutes from './routes/history/historyRoutes';
 import eaRoutes from './routes/eaRoutes';
 import novaRoutes from './routes/nova';
+import nova3Routes from './routes/nova3';
 import riskRoutes, { monitorRiskSessions } from './routes/risk';
 import mt5DetailsRoutes from './routes/mt5Details';
 import unsubscribeRoutes from './routes/unsubscribe';
@@ -87,6 +88,7 @@ const novaRateLimit = rateLimit({
 });
 app.use('/v1/nova', novaRateLimit);
 app.use('/v1/nova', novaRoutes);
+app.use('/v1/nova3', nova3Routes);
 
 // ─── Payments (feature-flagged) ───
 if (process.env.PAYMENTS_ENABLED === 'true') {

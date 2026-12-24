@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { NovaV2Card } from './NovaV2Card';
+import { NovaV3Card } from './NovaV3Card';
 import { useNavigate } from 'react-router-dom';
 import { useAccount, sendCommand } from '../hooks/useApi';
 import { AccountStats } from './AccountStats';
@@ -15,7 +16,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
-type StrategyType = 'pipnex' | 'nova' | 'smc' | 'punex' | 'nova-v2';
+type StrategyType = 'pipnex' | 'nova' | 'smc' | 'punex' | 'nova-v2' | 'nova-v3';
 
 const BOT_PRICE = '$115+';
 // (WHATSAPP_NUMBER removed)
@@ -29,6 +30,7 @@ const PREFIX: Record<StrategyType, string> = {
     smc:    'Smc_',
     punex:  'Punex_',
     'nova-v2': 'NovaV2_',
+    'nova-v3': 'NovaV3_',
 };
 const ENABLE_KEY: Record<StrategyType, string> = {
     pipnex: 'PipNex_Enable',
@@ -36,6 +38,7 @@ const ENABLE_KEY: Record<StrategyType, string> = {
     smc:    'Smc_Enable',
     punex:  'Punex_Enable',
     'nova-v2': 'NovaV2_Enable',
+    'nova-v3': 'NovaV3_Enable',
 };
 const DISPLAY_NAME: Record<StrategyType, string> = {
     pipnex: 'PipNex',
@@ -43,6 +46,7 @@ const DISPLAY_NAME: Record<StrategyType, string> = {
     smc:    'SMC',
     punex:  'Punex',
     'nova-v2': 'Nova Version II',
+    'nova-v3': 'Nova Version III',
 };
 
 function getStoredState(key: string, defaultValue: boolean): boolean {
@@ -603,7 +607,7 @@ export const Dashboard: React.FC = () => {
                                     </div>
                                 </div>
                                 <div className="relative mt-4 pt-4 border-t border-red-500/20 grid grid-cols-2 gap-2">
-                                    {['PipTrader Algo', 'NOVA Swing Algo', 'SMC Swing Trader', 'Nova Version II'].map((item, i) => (
+                                    {['PipTrader Algo', 'NOVA Swing Algo', 'SMC Swing Trader', 'Nova Version II', 'Nova Version III'].map((item, i) => (
                                         <div key={i} className="flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-slate-300">
                                             <CheckCircle2 size={11} className="text-emerald-400 flex-shrink-0" />
                                             <span className="truncate">{item}</span>
@@ -1144,6 +1148,7 @@ export const Dashboard: React.FC = () => {
 { id: 'nova',   icon: '🤖', label: 'NOVA EDGE AI', enabled: novaEnabled },
                                 { id: 'smc',    icon: '📊', label: 'SMC Swing Trader', enabled: smcEnabled },
                                 { id: 'nova-v2', icon: '🌐', label: 'Nova Version II', enabled: true },
+                                { id: 'nova-v3', icon: '⚡', label: 'Nova Version III', enabled: true },
                                 { id: 'pipnex', icon: '📈', label: 'PipTrader Algo', enabled: pipnexEnabled },
 ].map((ea) => (
                                 <option key={ea.id} value={ea.id}>
@@ -1182,6 +1187,9 @@ export const Dashboard: React.FC = () => {
                 )}
                 {selectedEA === 'nova-v2' && (
                     <NovaV2Card disabled={false} />
+                )}
+                {selectedEA === 'nova-v3' && (
+                    <NovaV3Card disabled={false} />
                 )}
                 {selectedEA === 'smc' && (
                     <StrategyCard
