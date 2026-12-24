@@ -371,7 +371,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, isLoading, error 
                                                 <Crown size={10} /> Best Value
                                             </div>
                                             <div className="text-slate-900 dark:text-white font-bold text-sm">PC Version</div>
-                                            <div className="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight tabular-nums">$150</div>
+                                            <div className="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight tabular-nums">$115</div>
                                             <div className="text-slate-600 dark:text-slate-400 text-[10px]">one-time</div>
                                         </button>
                                         <button
@@ -382,7 +382,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, isLoading, error 
                                             <div className="text-emerald-400 text-[9px] font-extrabold uppercase tracking-wider mb-1">Plan</div>
                                             <div className="text-slate-900 dark:text-white font-bold text-sm">Mobile Version</div>
                                             <div className="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight tabular-nums">$150</div>
-                                            <div className="text-slate-600 dark:text-slate-400 text-[10px]">/ year</div>
+                                            <div className="text-slate-600 dark:text-slate-400 text-[10px]">one-time</div>
                                         </button>
                                     </div>
                                     <button
