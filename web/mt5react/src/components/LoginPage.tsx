@@ -25,7 +25,7 @@ const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}?text=${WHATSAPP_MESSAGE}
 const BROKER_LINK = 'https://ma.valetax.com/p/2083506';
 const TELEGRAM_LINK = 'https://t.me/calekyz';
 
-const BOT_PRICE = '$195';
+const BOT_PRICE = '$115 / $150';
 
 const LOGO_URL = 'https://i.postimg.cc/RFMfM938/Neon-Cloud-Forex-AI-Logo.png';
 const BG_URL = 'https://i.postimg.cc/DwvhGhZM/Chat-GPT-Image-Sep-7-2026-02-36-16-AM.png';
@@ -45,7 +45,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, isLoading, error 
     const [showPayment, setShowPayment] = useState(false);
     const [paymentEmail, setPaymentEmail] = useState('');
     const [showPlanPicker, setShowPlanPicker] = useState(false);
-    const [paymentProduct, setPaymentProduct] = useState<'lifetime' | 'yearly'>('lifetime');
+    const [paymentProduct, setPaymentProduct] = useState<'pc' | 'mobile'>('pc');
     const openPayment = () => {
         const email = window.prompt('Enter your email to continue with payment:');
         if (email && email.includes('@')) {
@@ -224,7 +224,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, isLoading, error 
                             { icon: <Shield size={16} className="text-emerald-300" />, bg: 'bg-emerald-500/15', border: 'border-emerald-500/30', title: 'Risk Guard Protection', desc: 'Auto stop-loss and take-profit closes all positions when targets are hit' },
                             { icon: <Zap size={16} className="text-cyan-300" />, bg: 'bg-cyan-500/15', border: 'border-cyan-500/30', title: 'Instant Execution', desc: 'Trades placed in milliseconds on your dedicated VPS' },
                             { icon: <TrendingUp size={16} className="text-violet-300" />, bg: 'bg-violet-500/15', border: 'border-violet-500/30', title: 'Live Performance Tracking', desc: 'Real-time balance, equity, orders, and trade history' },
-                            { icon: <Crown size={16} className="text-amber-300" />, bg: 'bg-amber-500/15', border: 'border-amber-500/30', title: 'Lifetime Access', badge: `One-time · ${BOT_PRICE}`, desc: `Pay once ${BOT_PRICE}, trade forever.` },
+                            { icon: <Crown size={16} className="text-amber-300" />, bg: 'bg-amber-500/15', border: 'border-amber-500/30', title: 'PC & Mobile Access', badge: 'PC $115 · Mobile $150', desc: 'PC $115 or Mobile $150 — one-time payment, trade forever.' },
                         ].map((f, i) => (
                             <div key={i} className="flex items-start gap-3 bg-white/60 dark:bg-slate-900/60 backdrop-blur rounded-xl p-3.5 border border-slate-200 dark:border-slate-800">
                                 <div className={`p-2 ${f.bg} rounded-lg border ${f.border} flex-shrink-0`}>{f.icon}</div>
@@ -258,7 +258,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, isLoading, error 
                                 <div className="p-2 bg-emerald-500/20 rounded-xl border border-emerald-500/30"><MessageCircle size={20} className="text-emerald-300" /></div>
                                 <div>
                                     <div className="text-slate-900 dark:text-white font-bold text-sm flex items-center gap-2">
-                                        Get Lifetime Access
+                                        Get Access Now
                                         <span className="text-[10px] bg-emerald-500/20 text-emerald-200 px-2 py-0.5 rounded-full border border-emerald-500/40 font-extrabold tabular-nums">{BOT_PRICE}</span>
                                     </div>
                                     <div className="text-slate-600 dark:text-slate-400 text-[11px]">Chat on WhatsApp · +254 116 081 230</div>
@@ -290,7 +290,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, isLoading, error 
                             <div className="flex justify-center mb-5">
                                 <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-amber-500/10 rounded-full border border-amber-500/40">
                                     <DollarSign size={12} className="text-amber-400" />
-                                    <span className="text-[11px] text-amber-300 font-extrabold uppercase tracking-widest tabular-nums">Lifetime Access · {BOT_PRICE}</span>
+                                    <span className="text-[11px] text-amber-300 font-extrabold uppercase tracking-widest tabular-nums">PC $115 · Mobile $150</span>
                                     <Crown size={12} className="text-amber-400" />
                                 </div>
                             </div>
@@ -321,7 +321,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, isLoading, error 
                                         <span className="relative text-[10px] font-extrabold uppercase tracking-widest text-amber-100">Limited Offer</span>
                                     </div>
                                     <h2 className="text-xl font-black text-slate-900 dark:text-white mt-3 leading-tight">
-                                        Unlock <span className="tagline-price-glow bg-gradient-to-r from-amber-200 via-yellow-300 to-orange-300 bg-clip-text text-transparent">Lifetime Access</span>
+                                        Unlock <span className="tagline-price-glow bg-gradient-to-r from-amber-200 via-yellow-300 to-orange-300 bg-clip-text text-transparent">PC or Mobile Access</span>
                                     </h2>
                                     <p className="text-slate-700 dark:text-slate-300 text-[11px] mt-1.5 flex items-center gap-1.5 flex-wrap justify-center">
                                         <span className="text-emerald-400 font-bold">4 Algos</span>
@@ -364,24 +364,24 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, isLoading, error 
                                     <div className="grid grid-cols-2 gap-3">
                                         <button
                                             type="button"
-                                            onClick={() => { setPaymentProduct('lifetime'); setShowPayment(true); }}
+                                            onClick={() => { setPaymentProduct('pc'); setShowPayment(true); }}
                                             className="p-3 rounded-xl border-2 border-amber-500/50 bg-gradient-to-br from-amber-500/10 to-orange-600/5 hover:border-amber-400 hover:scale-[1.02] transition-all text-left"
                                         >
                                             <div className="text-amber-400 text-[9px] font-extrabold uppercase tracking-wider mb-1 flex items-center gap-1">
                                                 <Crown size={10} /> Best Value
                                             </div>
-                                            <div className="text-slate-900 dark:text-white font-bold text-sm">Lifetime</div>
-                                            <div className="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight tabular-nums">$195</div>
+                                            <div className="text-slate-900 dark:text-white font-bold text-sm">PC Version</div>
+                                            <div className="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight tabular-nums">$150</div>
                                             <div className="text-slate-600 dark:text-slate-400 text-[10px]">one-time</div>
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => { setPaymentProduct('yearly'); setShowPayment(true); }}
+                                            onClick={() => { setPaymentProduct('mobile'); setShowPayment(true); }}
                                             className="p-3 rounded-xl border-2 border-emerald-500/50 bg-gradient-to-br from-emerald-500/10 to-teal-600/5 hover:border-emerald-400 hover:scale-[1.02] transition-all text-left"
                                         >
                                             <div className="text-emerald-400 text-[9px] font-extrabold uppercase tracking-wider mb-1">Plan</div>
-                                            <div className="text-slate-900 dark:text-white font-bold text-sm">Yearly</div>
-                                            <div className="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight tabular-nums">$115</div>
+                                            <div className="text-slate-900 dark:text-white font-bold text-sm">Mobile Version</div>
+                                            <div className="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight tabular-nums">$150</div>
                                             <div className="text-slate-600 dark:text-slate-400 text-[10px]">/ year</div>
                                         </button>
                                     </div>
@@ -523,7 +523,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, isLoading, error 
                                     <div className="flex items-center gap-2.5">
                                         <div className="p-1.5 bg-emerald-500/15 rounded-lg border border-emerald-500/30"><MessageCircle size={14} className="text-emerald-300" /></div>
                                         <div>
-                                            <div className="text-emerald-200 font-bold text-[11px]">Get Lifetime Access</div>
+                                            <div className="text-emerald-200 font-bold text-[11px]">Get Access Now</div>
                                             <div className="text-slate-600 dark:text-slate-500 text-[10px]">+254 116 081 230</div>
                                         </div>
                                     </div>

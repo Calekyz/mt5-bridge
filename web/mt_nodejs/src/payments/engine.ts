@@ -51,13 +51,13 @@ export interface PaymentRecord {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// PRODUCT CATALOGUE — $195 lifetime / $115 yearly
+// PRODUCT CATALOGUE — PC $115 / Mobile $150
 // ═══════════════════════════════════════════════════════════════════
 export const PRODUCTS_CATALOGUE: Record<string, ProductPlan> = {
-  lifetime: {
-    id: 'lifetime',
-    name: 'Lifetime Access',
-    usdPrice: 195,
+  pc: {
+    id: 'pc',
+    name: 'PC Version',
+    usdPrice: 115,
     billing: 'one-time',
     subtitle: 'Pay once. Full access forever.',
     badge: 'BEST VALUE',
@@ -72,10 +72,10 @@ export const PRODUCTS_CATALOGUE: Record<string, ProductPlan> = {
       'Priority support',
     ],
   },
-  yearly: {
-    id: 'yearly',
-    name: 'Yearly Access',
-    usdPrice: 115,
+  mobile: {
+    id: 'mobile',
+    name: 'Mobile Version',
+    usdPrice: 150,
     billing: '/ year',
     subtitle: 'Everything included. VPS bundled.',
     highlighted: false,
@@ -440,10 +440,8 @@ export async function completePaymentAndSyncUser(
   });
 
   // Determine plan + expiry
-  const plan = rec.productId === 'lifetime' ? 'lifetime' : 'yearly';
-  const expiresAt = plan === 'lifetime'
-    ? null
-    : new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
+  const plan = rec.productId === 'pc' ? 'pc' : 'mobile';
+  const expiresAt = null; // all plans are one-time purchases
 
   await query(
     `UPDATE users

@@ -12,23 +12,23 @@ function currentUser() {
 
 export default function SubscribePage() {
   const [showModal, setShowModal] = useState(false);
-  const [productId, setProductId] = useState<'lifetime' | 'yearly'>('lifetime');
+  const [productId, setProductId] = useState<'pc' | 'mobile'>('pc');
   const user = currentUser();
 
   const plans = [
     {
-      id: 'lifetime', name: 'Lifetime Access', usd: 195, billing: 'one-time',
+      id: 'pc', name: 'PC Version', usd: 115, billing: 'one-time',
       badge: 'BEST VALUE', color: 'from-amber-500 to-orange-600', highlighted: true,
       features: ['Full MT5 Bridge dashboard','Auto-trading signals (unlimited)','VPS included — lifetime','EA license — lifetime','All future features included','Priority support'],
     },
     {
-      id: 'yearly', name: 'Yearly Access', usd: 115, billing: '/ year',
+      id: 'mobile', name: 'Mobile Version', usd: 150, billing: 'one-time',
       color: 'from-emerald-500 to-teal-600', highlighted: false,
       features: ['Full MT5 Bridge dashboard','Auto-trading signals (unlimited)','VPS included ($10/mo — bundled)','EA license — 12 months','All features during subscription','Support via WhatsApp/Telegram'],
     },
   ];
 
-  const openPlan = (id: 'lifetime' | 'yearly') => {
+  const openPlan = (id: 'pc' | 'mobile') => {
     setProductId(id);
     setShowModal(true);
   };

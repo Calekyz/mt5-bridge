@@ -14,7 +14,7 @@ const WHATSAPP_SUPPORT_MESSAGE = encodeURIComponent(
 );
 const WHATSAPP_SUPPORT_LINK = `https://wa.me/${WHATSAPP_NUMBER}?text=${WHATSAPP_SUPPORT_MESSAGE}`;
 
-const PREMIUM_PRICE = '$195';
+const PREMIUM_PRICE = '$115 / $150';
 const PREMIUM_ORIGINAL = '$400';
 
 interface Mt5Details {
@@ -443,7 +443,7 @@ export const Mt5DetailsPage: React.FC = () => {
                                             <Crown size={13} className="text-amber-100 drop-shadow" />
                                         </span>
                                         <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-50 whitespace-nowrap">
-                                            PipTrader&nbsp;AI&nbsp;·&nbsp;$195
+                                            PipTrader&nbsp;AI&nbsp;·&nbsp;PC&nbsp;$115&nbsp;/&nbsp;Mobile&nbsp;$150
                                         </span>
                                         <Star size={10} className="text-yellow-100 premium-twinkle" />
                                     </div>
@@ -453,7 +453,7 @@ export const Mt5DetailsPage: React.FC = () => {
                                 <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 dark:text-white leading-tight">
                                     Unlock{' '}
                                     <span className="bg-gradient-to-r from-amber-200 via-yellow-300 to-orange-300 bg-clip-text text-transparent">
-                                        Lifetime Access
+                                        PC or Mobile Access
                                     </span>
                                 </h2>
 

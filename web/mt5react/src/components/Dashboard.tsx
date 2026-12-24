@@ -17,7 +17,7 @@ import { toast } from 'react-toastify';
 
 type StrategyType = 'pipnex' | 'nova' | 'smc' | 'punex' | 'nova-v2';
 
-const BOT_PRICE = '$195';
+const BOT_PRICE = '$115+';
 // (WHATSAPP_NUMBER removed)
 // (WHATSAPP_MESSAGE removed)
 // (WHATSAPP_LINK removed — Get Access now goes to /subscribe)
@@ -588,7 +588,7 @@ export const Dashboard: React.FC = () => {
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 mb-1">
                                             <Crown size={14} className="text-red-400" />
-                                            <span className="text-[10px] text-red-300 uppercase tracking-widest font-bold">Lifetime Access</span>
+                                            <span className="text-[10px] text-red-300 uppercase tracking-widest font-bold">PC or Mobile Access</span>
                                         </div>
                                         <div className="flex items-baseline gap-2">
                                             <span className="text-4xl font-black bg-gradient-to-r from-red-200 via-rose-300 to-orange-300 bg-clip-text text-transparent">
@@ -622,7 +622,7 @@ export const Dashboard: React.FC = () => {
                                         </div>
                                         <div>
                                             <div className="text-slate-900 dark:text-white font-bold text-sm flex items-center gap-2">
-                                                Get Lifetime Access
+                                                Get Access Now
                                                 <span className="text-[10px] bg-white/25 text-slate-900 dark:text-white px-2 py-0.5 rounded-full border border-white/30 font-extrabold">{BOT_PRICE}</span>
                                             </div>
                                             <div className="text-emerald-100 text-[11px]">Choose your plan · instant activation</div>

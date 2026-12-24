@@ -6,22 +6,22 @@ const WHATSAPP_NUMBER = '254116081230';
 
 const PLANS = [
   {
-    id: 'lifetime',
-    label: 'Lifetime Access',
-    price: '$195',
+    id: 'pc',
+    label: 'PC Version',
+    price: '$115',
     billing: 'one-time',
     color: 'from-amber-500 to-orange-600',
     badge: 'BEST VALUE',
-    message: 'Hi PipTrader AI, I want Lifetime Access ($195). Please help me get set up.',
+    message: 'Hi PipTrader AI, I want the PC Version ($115). Please help me get set up.',
   },
   {
-    id: 'yearly',
-    label: 'Yearly Access',
-    price: '$115',
-    billing: '/ year',
+    id: 'mobile',
+    label: 'Mobile Version',
+    price: '$150',
+    billing: 'one-time',
     color: 'from-emerald-500 to-teal-600',
     badge: '',
-    message: 'Hi PipTrader AI, I want Yearly Access ($115/year). Please help me get set up.',
+    message: 'Hi PipTrader AI, I want the Mobile Version ($150). Please help me get set up.',
   },
 ];
 
