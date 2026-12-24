@@ -76,7 +76,7 @@ export const PRODUCTS_CATALOGUE: Record<string, ProductPlan> = {
     id: 'mobile',
     name: 'Mobile Version',
     usdPrice: 150,
-    billing: '/ year',
+    billing: "one-time",
     subtitle: 'Everything included. VPS bundled.',
     highlighted: false,
     color: 'from-emerald-500 to-teal-600',
