@@ -1,7 +1,9 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { query } from '../db';
+import { sendVerificationEmail } from '../services/email';
 
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) {
@@ -200,5 +202,107 @@ router.get('/auth/me', authMiddleware, async (req: AuthRequest, res) => {
         res.status(500).json({ error: 'Internal server error', details: err.message });
     }
 });
+
+
+
+// ═══════════════════════════════════════════════════════════════
+// EMAIL VERIFICATION — added by bash script
+// ═══════════════════════════════════════════════════════════════
+
+// POST /v1/auth/verify-email { token }
+// Validates token, marks user verified, clears token.
+router.post('/verify-email', async (req: any, res) => {
+  try {
+    const { token } = req.body || {};
+    if (!token || typeof token !== 'string') {
+      return res.status(400).json({ error: 'Token required' });
+    }
+    const result = await query(
+      `SELECT id FROM users
+       WHERE email_verification_token = $1
+         AND email_verification_expires_at IS NOT NULL
+         AND email_verification_expires_at > NOW()
+       LIMIT 1`,
+      [token]
+    );
+    if (result.rows.length === 0) {
+      return res.status(400).json({
+        error: 'Invalid or expired verification link. Request a new one.',
+        code: 'INVALID_TOKEN',
+      });
+    }
+    const userId = result.rows[0].id;
+    await query(
+      `UPDATE users
+       SET is_email_verified = TRUE,
+           email_verification_token = NULL,
+           email_verification_expires_at = NULL
+       WHERE id = $1`,
+      [userId]
+    );
+    res.json({ ok: true, message: 'Email verified. You can now use all features.' });
+  } catch (err: any) {
+    console.error('[verify-email]', err.message);
+    res.status(500).json({ error: 'Verification failed' });
+  }
+});
+
+// POST /v1/auth/resend-verification { email }
+// Generates new token + sends fresh email. Idempotent — same response regardless of whether user exists.
+router.post('/resend-verification', async (req: any, res) => {
+  try {
+    const { email } = req.body || {};
+    if (!email || typeof email !== 'string') {
+      return res.status(400).json({ error: 'Email required' });
+    }
+    const normalized = email.trim().toLowerCase();
+    const userRes = await query(
+      'SELECT id, email, is_email_verified FROM users WHERE LOWER(email) = $1 LIMIT 1',
+      [normalized]
+    );
+    if (userRes.rows.length > 0 && userRes.rows[0].is_email_verified === true) {
+      return res.json({ ok: true, message: 'If your account needs verification, we sent a new link.' });
+    }
+    if (userRes.rows.length > 0) {
+      const userId = userRes.rows[0].id;
+      const realEmail = userRes.rows[0].email;
+      const token = crypto.randomBytes(32).toString('hex');
+      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      await query(
+        `UPDATE users
+         SET email_verification_token = $1,
+             email_verification_expires_at = $2
+         WHERE id = $3`,
+        [token, expiresAt, userId]
+      );
+      sendVerificationEmail(realEmail, token).catch(console.error);
+    }
+    // Always return success — don't leak whether email exists
+    res.json({ ok: true, message: 'If your account needs verification, we sent a new link.' });
+  } catch (err: any) {
+    console.error('[resend-verification]', err.message);
+    res.status(500).json({ error: 'Failed to resend verification' });
+  }
+});
+
+// GET /v1/auth/me — returns user with isEmailVerified flag (for frontend banner)
+router.get('/me', authMiddleware, async (req: any, res) => {
+  try {
+    const userId = req.user?.id;
+    const r = await query(
+      'SELECT id, email, is_email_verified FROM users WHERE id = $1',
+      [userId]
+    );
+    if (r.rows.length === 0) return res.status(404).json({ error: 'User not found' });
+    res.json({
+      id: r.rows[0].id,
+      email: r.rows[0].email,
+      isEmailVerified: r.rows[0].is_email_verified === true,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 
 export default router;

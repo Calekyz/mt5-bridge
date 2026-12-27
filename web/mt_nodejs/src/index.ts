@@ -25,6 +25,7 @@ import { restoreStrategyStates } from './restoreStates';
 import swaggerUi from 'swagger-ui-express';
 import swaggerSpec from './swagger';
 import { HttpError } from './utils/HttpError';
+import { requireEmailVerified } from './middleware/requireEmailVerified';
 
 const app = express();
 
@@ -87,8 +88,8 @@ const novaRateLimit = rateLimit({
     message: { error: 'Too many requests — slow down' },
 });
 app.use('/v1/nova', novaRateLimit);
-app.use('/v1/nova', novaRoutes);
-app.use('/v1/nova3', nova3Routes);
+app.use('/v1/nova', requireEmailVerified, novaRoutes);
+app.use('/v1/nova3', requireEmailVerified, nova3Routes);
 
 // ─── Payments (feature-flagged) ───
 if (process.env.PAYMENTS_ENABLED === 'true') {
