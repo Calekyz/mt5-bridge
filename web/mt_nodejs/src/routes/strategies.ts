@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { query } from '../db';
+import { requireEmailVerified } from '../middleware/requireEmailVerified';
 import { authMiddleware, AuthRequest } from '../auth';
 import axios from 'axios';
 
@@ -30,7 +31,7 @@ async function setGlobalVariable(baseUrl: string, name: string, value: any) {
 }
 
 // ─── GET all strategies ────────────────────────────────────
-router.get('/strategies', authMiddleware, async (req: AuthRequest, res) => {
+router.get('/strategies', authMiddleware, requireEmailVerified, async (req: AuthRequest, res) => {
     try {
         const result = await query(
             `SELECT s.*, a.label as account_label 
@@ -47,7 +48,7 @@ router.get('/strategies', authMiddleware, async (req: AuthRequest, res) => {
 });
 
 // ─── TOGGLE strategy ──────────────────────────────────────
-router.post('/strategies/:id/toggle', authMiddleware, async (req: AuthRequest, res) => {
+router.post('/strategies/:id/toggle', authMiddleware, requireEmailVerified, async (req: AuthRequest, res) => {
     const { id } = req.params;
     const { enabled } = req.body;
 
@@ -100,7 +101,7 @@ router.post('/strategies/:id/toggle', authMiddleware, async (req: AuthRequest, r
 });
 
 // ─── UPDATE settings ──────────────────────────────────────
-router.post('/strategies/:id/settings', authMiddleware, async (req: AuthRequest, res) => {
+router.post('/strategies/:id/settings', authMiddleware, requireEmailVerified, async (req: AuthRequest, res) => {
     const { id } = req.params;
     const updates = req.body;
 

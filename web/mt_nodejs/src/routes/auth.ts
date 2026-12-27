@@ -53,8 +53,26 @@ router.post('/auth/register', async (req, res) => {
             return res.status(409).json({ error: 'Email already exists' });
         }
         const hashed = await bcrypt.hash(password, 10);
-        await query('INSERT INTO users (email, password_hash, role) VALUES ($1, $2, $3)', [email, hashed, 'user']);
-        res.status(201).json({ message: 'Account created. Admin will assign a VPS.' });
+        const userRow = await query(
+            'INSERT INTO users (email, password_hash, role) VALUES ($1, $2, $3) RETURNING id, email',
+            [email, hashed, 'user']
+        );
+        try {
+            const newUser = userRow.rows[0];
+            const verificationToken = crypto.randomBytes(32).toString('hex');
+            const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+            await query(
+                'UPDATE users SET email_verification_token = $1, email_verification_expires_at = $2 WHERE id = $3',
+                [verificationToken, expiresAt, newUser.id]
+            );
+            sendVerificationEmail(newUser.email, verificationToken).catch(console.error);
+        } catch (verErr) {
+            console.error('[register] verification setup failed:', verErr);
+        }
+        res.status(201).json({
+            message: 'Account created. Check your email to verify your account.',
+            verificationSent: true,
+        });
     } catch (err) {
         console.error('Register error:', err);
         res.status(500).json({ error: 'Internal server error' });
