@@ -36,6 +36,7 @@ import AdminUsersPage from './pages/AdminUsers';
 import AdminTransactions from './pages/AdminTransactions';
 import SubscribePage from './pages/SubscribePage';
 import { PendingPaymentBanner } from './payments/PendingPaymentBanner';
+import VerifyEmailPage from './pages/VerifyEmailPage';
 
 const LOGO_URL = "https://i.postimg.cc/RFMfM938/Neon-Cloud-Forex-AI-Logo.png";
 const API_URL = '/v1';
@@ -446,6 +447,7 @@ function App() {
                             <PendingPaymentBanner userEmail={user?.email} />
                             <Routes>
                                 <Route path="/" element={<Dashboard />} />
+                                <Route path="/verify-email" element={<VerifyEmailPage />} />
                                 <Route path="/subscribe" element={<SubscribePage />} />
                                 <Route path="/guide" element={<Guide />} />
                                 <Route path="/orders" element={<OrdersList />} />

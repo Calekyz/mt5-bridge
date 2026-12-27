@@ -119,7 +119,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, isLoading, error 
             const data = await res.json();
 
             if (mode === 'signup') {
-                setSignupMessage('Account created successfully! Choose your plan below.');
+                setSignupMessage('Account created! Check your email to verify your account — you can choose a plan below in the meantime.');
                 setPaymentEmail((email || '').trim().toLowerCase());
                 setShowPlanPicker(true);
                 setLoading(false);
