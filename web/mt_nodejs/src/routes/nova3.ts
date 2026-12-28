@@ -3,6 +3,7 @@ import { Router, Response } from 'express';
 import axios from 'axios';
 import { query } from '../db';
 import { authMiddleware, AuthRequest } from '../auth';
+import { requireEmailVerified } from '../middleware/requireEmailVerified';
 import { fetchAccount } from '../services/SocketBridgeApi';
 
 const router = Router();
@@ -68,7 +69,7 @@ router.get('/my-setup', authMiddleware, async (req: AuthRequest, res: Response) 
 });
 
 // ─── Send command (START / STOP / CLOSE_ALL) ───
-router.post('/command', authMiddleware, async (req: AuthRequest, res: Response) => {
+router.post('/command', authMiddleware, requireEmailVerified, async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.id;
     const { command, params } = req.body;
@@ -123,7 +124,7 @@ router.post('/command', authMiddleware, async (req: AuthRequest, res: Response) 
 });
 
 // ─── Save settings (push params only, no enable) ───
-router.post('/settings', authMiddleware, async (req: AuthRequest, res: Response) => {
+router.post('/settings', authMiddleware, requireEmailVerified, async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.id;
     const { params } = req.body;
