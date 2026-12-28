@@ -1,10 +1,9 @@
 //+------------------------------------------------------------------+
-//| Nova Version II v2.15                                            |
-//| Remote grid bot · NovaV2_* globals · No account lock             |
-//| v2.15 — Trailing SL hardening (fallback, stops-level, prints)    |
+//| Nova Version II v2.14                                            |
+//| Fixes: params applied BEFORE Enable fires (so lot size/pips work)|
 //+------------------------------------------------------------------+
 #property copyright "PipTrader AI"
-#property version   "2.15"
+#property version   "2.14"
 #property strict
 
 input int    NumberOfOrders              = 1;
@@ -53,7 +52,6 @@ string GetErrorDescription(int e) {
       case 10007: return "Invalid stops";
       case 10008: return "Invalid volume";
       case 10009: return "Market closed";
-      case 10010: return "Trade disabled";
       case 10011: return "Not enough money";
       case 10013: return "Off quotes";
       case 10014: return "Broker busy";
@@ -111,7 +109,7 @@ void CloseAllPositions(bool isBuy) {
       r.deviation = 50;
       r.magic = RT_MagicNumber;
       r.type_filling = GetFillingMode();
-      if(!OrderSend(r, res)) Print("Close fail #", t, " err: ", GetErrorDescription(res.retcode));
+      if(!OrderSend(r, res)) Print("Close failed: ", GetErrorDescription(res.retcode));
    }
 }
 
@@ -125,7 +123,7 @@ void CancelAllPendingOrders() {
       MqlTradeRequest r = {}; MqlTradeResult res = {};
       r.action = TRADE_ACTION_REMOVE;
       r.order = t;
-      if(!OrderSend(r, res)) Print("Cancel fail #", t, " err: ", GetErrorDescription(res.retcode));
+      OrderSend(r, res);
    }
 }
 
@@ -163,7 +161,7 @@ void PlaceBothPendingOrders() {
       rs.magic = RT_MagicNumber; rs.comment = TradeComment + " Sell";
       rs.type_filling = GetFillingMode();
       if(OrderSend(rs, rrs)) Print("✅ SELL STOP #", rrs.order, " @ ", sp, " lot=", RT_LotSize);
-      else Print("❌ SELL STOP fail: ", GetErrorDescription(rrs.retcode));
+      else Print("❌ SELL STOP failed: ", GetErrorDescription(rrs.retcode));
       MqlTradeRequest rb = {}; MqlTradeResult rrb = {};
       rb.action = TRADE_ACTION_PENDING;
       rb.symbol = Symbol(); rb.volume = RT_LotSize;
@@ -171,7 +169,7 @@ void PlaceBothPendingOrders() {
       rb.magic = RT_MagicNumber; rb.comment = TradeComment + " Buy";
       rb.type_filling = GetFillingMode();
       if(OrderSend(rb, rrb)) Print("✅ BUY STOP #", rrb.order, " @ ", bp, " lot=", RT_LotSize);
-      else Print("❌ BUY STOP fail: ", GetErrorDescription(rrb.retcode));
+      else Print("❌ BUY STOP failed: ", GetErrorDescription(rrb.retcode));
    }
 }
 
@@ -223,19 +221,9 @@ void CheckAndStartNewCycle() {
    }
 }
 
-//+------------------------------------------------------------------+
-//| FIXED ManageTrailingStops (v2.15)                                |
-//+------------------------------------------------------------------+
 void ManageTrailingStops() {
    double pt = SymbolInfoDouble(Symbol(), SYMBOL_POINT);
    int dg = (int)SymbolInfoInteger(Symbol(), SYMBOL_DIGITS);
-   long stopsLevel = SymbolInfoInteger(Symbol(), SYMBOL_TRADE_STOPS_LEVEL);
-   double minD = stopsLevel * pt;
-
-   int trailPoints = RT_TrailingStopPoints;
-   if(trailPoints <= 0) trailPoints = TrailingStopPoints;
-   if(trailPoints <= 0) trailPoints = 20;
-
    for(int i = PositionsTotal() - 1; i >= 0; i--) {
       ulong t = PositionGetTicket(i);
       if(!PositionSelectByTicket(t)) continue;
@@ -245,29 +233,16 @@ void ManageTrailingStops() {
       double cSL = PositionGetDouble(POSITION_SL);
       double cp = isBuy ? SymbolInfoDouble(Symbol(), SYMBOL_BID) : SymbolInfoDouble(Symbol(), SYMBOL_ASK);
       double pp = isBuy ? (cp - open) / pt : (open - cp) / pt;
-
-      if(pp > trailPoints) {
-         double nSL = isBuy ? cp - trailPoints * pt : cp + trailPoints * pt;
+      if(pp > RT_TrailingStopPoints) {
+         double nSL = isBuy ? cp - RT_TrailingStopPoints * pt : cp + RT_TrailingStopPoints * pt;
          nSL = NormalizeDouble(nSL, dg);
-
-         if(isBuy && (cp - nSL) < minD) continue;
-         if(!isBuy && (nSL - cp) < minD) continue;
-
-         bool needUpdate = (cSL == 0) || (isBuy && nSL > cSL) || (!isBuy && nSL < cSL);
-         if(!needUpdate) continue;
-
-         MqlTradeRequest r = {}; MqlTradeResult res = {};
-         r.action = TRADE_ACTION_SLTP;
-         r.position = t;
-         r.sl = nSL;
-         r.tp = PositionGetDouble(POSITION_TP);
-         if(OrderSend(r, res)) {
-            Print("🔧 Trail SL #", t, " ", isBuy ? "BUY" : "SELL",
-                  " → ", DoubleToString(nSL, dg),
-                  " | profitPips=", DoubleToString(pp, 0),
-                  " | trailPoints=", trailPoints);
-         } else {
-            Print("Trail SL fail #", t, " err: ", GetErrorDescription(res.retcode));
+         if((isBuy && nSL > cSL) || (!isBuy && nSL < cSL) || cSL == 0) {
+            MqlTradeRequest r = {}; MqlTradeResult res = {};
+            r.action = TRADE_ACTION_SLTP;
+            r.position = t;
+            r.sl = nSL;
+            r.tp = PositionGetDouble(POSITION_TP);
+            OrderSend(r, res);
          }
       }
    }
@@ -368,6 +343,14 @@ void ManageTrailingPending() {
    }
 }
 
+void CheckDailyReset() {
+   datetime today = iTime(Symbol(), PERIOD_D1, 0);
+   if(today != CurrentDay) {
+      CurrentDay = today;
+      StartingBalance = AccountInfoDouble(ACCOUNT_BALANCE);
+   }
+}
+
 bool IsTradingHours() {
    if(!RT_UseTimeFilter) return true;
    MqlDateTime tm; TimeCurrent(tm);
@@ -404,14 +387,6 @@ void CloseOlderPositionIfBothExist() {
       r.magic = RT_MagicNumber;
       r.type_filling = GetFillingMode();
       OrderSend(r, res);
-   }
-}
-
-void CheckDailyReset() {
-   datetime today = iTime(Symbol(), PERIOD_D1, 0);
-   if(today != CurrentDay) {
-      CurrentDay = today;
-      StartingBalance = AccountInfoDouble(ACCOUNT_BALANCE);
    }
 }
 
@@ -472,10 +447,8 @@ void CheckRemoteCommands() {
       GlobalVariableDel("NovaV2_MaxDrawdownPercent");
    }
 
-   if(paramsChanged)
-      Print("📊 Params updated: orders=", RT_NumberOfOrders, " lot=", RT_LotSize,
-            " entry=", RT_EntryDistance, " step=", RT_StepDistance,
-            " trail=", RT_TrailingStopPoints, " trailPend=", RT_TrailingPendingDistance);
+   if(paramsChanged) Print("📊 Params updated: orders=", RT_NumberOfOrders, " lot=", RT_LotSize,
+                           " entry=", RT_EntryDistance, " step=", RT_StepDistance);
 
    if(GlobalVariableCheck("NovaV2_CloseAll") && (int)GlobalVariableGet("NovaV2_CloseAll") == 1) {
       CancelAllPendingOrders();
@@ -491,13 +464,14 @@ void CheckRemoteCommands() {
       bool wasEnabled = TradingEnabled;
       TradingEnabled = (v == 1);
       GlobalVariableDel("NovaV2_Enable");
+
       if(TradingEnabled && !wasEnabled) {
          CancelAllPendingOrders();
-         if(CountAllOpenPositions() == 0) PlaceBothPendingOrders();
+         if(CountAllOpenPositions() == 0)
+            PlaceBothPendingOrders();
       }
       Print("📡 NOVA V2 enabled: ", TradingEnabled ? "YES" : "NO",
-            " | lot=", RT_LotSize, " entry=", RT_EntryDistance,
-            " | trail=", RT_TrailingStopPoints, " trailPend=", RT_TrailingPendingDistance);
+            " | lot=", RT_LotSize, " entry=", RT_EntryDistance);
    }
 
    if(paramsChanged && TradingEnabled && CountAllOpenPositions() == 0 && CountPendingOrders() > 0) {
@@ -514,8 +488,8 @@ void UpdateDisplay() {
    double dd = (bal > 0) ? (bal - eq) / bal * 100 : 0;
    string s = "";
    s += "╔══════════════════════════════════╗\n";
-   s += "║  Nova Version II v2.15           ║\n";
-   s += "║  " + (TradingEnabled ? "● ACTIVE" : "⛔ STOPPED") + "                      ║\n";
+   s += "║  Nova Version II v2.14           ║\n";
+   s += "║  " + (TradingEnabled ? "● ACTIVE" : "⛔ STOPPED") + "                    ║\n";
    s += "╠══════════════════════════════════╣\n";
    s += "║ Lot: " + DoubleToString(RT_LotSize, 2) + "  Entry: " + IntegerToString(RT_EntryDistance) + "p\n";
    s += "║ Orders: " + IntegerToString(RT_NumberOfOrders) + "  Trail: " + IntegerToString(RT_TrailingStopPoints) + "p\n";
@@ -543,23 +517,14 @@ int OnInit() {
    RT_EndHour = EndHour;
    RT_MaxDailyLoss = MaxDailyLoss;
    RT_MaxDrawdownPercent = MaxDrawdownPercent;
-
    StartingBalance = AccountInfoDouble(ACCOUNT_BALANCE);
    CurrentDay = iTime(Symbol(), PERIOD_D1, 0);
    StartupTime = TimeCurrent();
-
    Print("╔══════════════════════════════════╗");
-   Print("║ Nova Version II v2.15 STARTED    ║");
-   Print("║ Trailing SL hardening applied    ║");
+   Print("║ Nova Version II v2.14 STARTED    ║");
+   Print("║ Params processed BEFORE Enable   ║");
+   Print("║ Waiting for Enable from app...   ║");
    Print("╚══════════════════════════════════╝");
-   Print("─── RUNTIME VALUES ───");
-   Print("  RT_TrailingStopPoints      = ", RT_TrailingStopPoints);
-   Print("  RT_TrailingPendingDistance = ", RT_TrailingPendingDistance);
-   Print("  RT_MagicNumber             = ", RT_MagicNumber);
-   Print("  RT_LotSize                 = ", RT_LotSize);
-   Print("  RT_EntryDistance           = ", RT_EntryDistance);
-   Print("──────────────────────");
-   Print("  Waiting for remote Enable (NovaV2_Enable=1)...");
    return INIT_SUCCEEDED;
 }
 
@@ -570,6 +535,7 @@ void OnDeinit(const int reason) {
 
 void OnTick() {
    CheckRemoteCommands();
+
    ManageTrailingStops();
 
    if(!TradingEnabled) { UpdateDisplay(); return; }
@@ -598,4 +564,3 @@ void OnTick() {
    CheckAndStartNewCycle();
    UpdateDisplay();
 }
-//+------------------------------------------------------------------+
